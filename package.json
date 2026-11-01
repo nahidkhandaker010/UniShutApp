@@ -1,0 +1,12 @@
+{
+  "name": "unishut-full-stack",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "setup": "node scripts/setup.cjs",
+    "dev": "node scripts/dev.cjs",
+    "dev:frontend": "npm --prefix Frontend run dev:frontend",
+    "dev:backend": "node scripts/dev.cjs --backend-only",
+    "build": "npm --prefix Frontend run build"
+  }
+}
