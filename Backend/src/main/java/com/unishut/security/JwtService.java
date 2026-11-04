@@ -76,7 +76,10 @@ public class JwtService {
             String email,
             String role
     ) {
+        return generateToken(email, role, false);
+    }
 
+    public String generateToken(String email, String role, boolean rememberMe) {
         if (email == null || email.isBlank()) {
 
             throw new IllegalArgumentException(
@@ -100,7 +103,7 @@ public class JwtService {
         Date expirationDate =
                 new Date(
                         issuedAt.getTime()
-                                + expiration
+                                + (rememberMe ? 30L * 24 * 60 * 60 * 1000 : expiration)
                 );
 
 

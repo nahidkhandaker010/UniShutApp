@@ -16,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     Optional<User> findByEmail(String email);
 
+    Optional<User> findByUniversityId(String universityId);
+
 
     /**
      * Check whether an email is already registered.

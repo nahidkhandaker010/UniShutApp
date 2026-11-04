@@ -32,6 +32,19 @@ import java.time.LocalDateTime;
  * Frontend
  */
 public class ReservationDTO {
+    private java.time.LocalDateTime expiresAt;
+    private java.time.LocalDateTime boardedAt;
+    private boolean arrivalAlert;
+    private boolean shareLocation;
+    public java.time.LocalDateTime getExpiresAt() { return expiresAt; }
+    public void setExpiresAt(java.time.LocalDateTime value) { expiresAt = value; }
+    public java.time.LocalDateTime getBoardedAt() { return boardedAt; }
+    public void setBoardedAt(java.time.LocalDateTime value) { boardedAt = value; }
+    public boolean isArrivalAlert() { return arrivalAlert; }
+    public void setArrivalAlert(boolean value) { arrivalAlert = value; }
+    public boolean isShareLocation() { return shareLocation; }
+    public void setShareLocation(boolean value) { shareLocation = value; }
+
 
     /**
      * Reservation ID.

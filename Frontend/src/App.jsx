@@ -12,6 +12,7 @@ import StudentTrips from './pages/student/StudentTrips'
 import TripDetails from './pages/student/TripDetails'
 import StudentReservations from './pages/student/StudentReservations'
 import BoardingPass from './pages/student/BoardingPass'
+import JourneyReservation from './pages/student/JourneyReservation'
 import LiveTracking from './pages/student/LiveTracking'
 import AdminDashboard from './pages/admin/AdminDashboard'
 import ManagementPage from './pages/admin/ManagementPage'
@@ -51,6 +52,9 @@ export default function App(){
         <Route path="/student/trips/:id" element={<TripDetails/>}/>
         <Route path="/student/reservations" element={<StudentReservations/>}/>
         <Route path="/student/reservations/:id/pass" element={<BoardingPass/>}/>
+        <Route path="/student/reservations/:id/queue" element={<JourneyReservation mode="queue"/>}/>
+        <Route path="/student/reservations/:id/waitlist" element={<JourneyReservation mode="waitlist"/>}/>
+        <Route path="/student/reservations/:id/status" element={<JourneyReservation mode="status"/>}/>
         <Route path="/student/live" element={<LiveTracking/>}/>
         <Route path="/student/notifications" element={<StudentNotifications/>}/>
         <Route path="/student/tools" element={<StudentExtras/>}/>

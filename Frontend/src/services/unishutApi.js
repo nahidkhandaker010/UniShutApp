@@ -1,67 +1,37 @@
+import { journeyApi } from './journeyApi';
+import { storeAuth, clearAuth } from './authStorage';
 import { api as request } from "./api";
 
 export const unishutApi = {
-  async login(email, password, role) {
-    const response = await request("/auth/login", {
-      method: "POST",
-
-      body: JSON.stringify({
-        email,
-        password,
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error("Invalid email or password");
-    }
-
-    const data = await response.json();
-
-    if (data.token) {
-      localStorage.setItem("token", data.token);
-    }
-
-    if (data.user) {
-      localStorage.setItem("user", JSON.stringify(data.user));
-    }
-
-    return data.user;
+  async login(email, password, role, rememberMe = false) {
+    const response = await request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password, role, rememberMe }) });
+    const data = await authResponse(response);
+    if (data.user?.role !== role) throw new Error('This account does not match the selected role.');
+    return storeAuth(data, rememberMe);
   },
-
-  async register(payload) {
-    const response = await request("/auth/register", {
-      method: "POST",
-
-      body: JSON.stringify(payload),
-    });
-
-    if (!response.ok) {
-      const error = await response.text();
-
-      throw new Error(error || "Registration failed");
-    }
-
-    return response.json();
+  async register(payload, file) {
+    const body = new FormData();
+    body.append('registration', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+    if (file) body.append('idCard', file);
+    const response = await request('/auth/register', { method: 'POST', body });
+    return storeAuth(await authResponse(response), false);
   },
 
   async getDashboard(role, userId) {
-    const trips = await this.getTrips();
-
-    const buses = await this.getBuses();
-
-    const reservations = await this.getReservations(userId);
-
-    return {
-      trips,
-
-      buses,
-
-      reservations,
-    };
+    const [trips, buses, reservations, routes] = await Promise.all([
+      this.getTrips(), this.getBuses(), role==='STUDENT' ? this.getReservations(userId) : Promise.resolve([]), this.getRoutes(),
+    ]);
+    return { trips, buses, reservations, routes };
+  },
+  async getTripLocation(tripId) {
+    const response = await request('/locations/trip/' + tripId);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('GPS information is unavailable.');
+    return response.json();
   },
 
   async getTrips() {
-    const response = await request("/trips/active");
+    const response = await request("/trips");
 
     if (!response.ok) {
       throw new Error("Failed to load trips");
@@ -110,32 +80,12 @@ export const unishutApi = {
     return response.json();
   },
 
-  async reserve(userId, tripId) {
-    const response = await request("/reservations", {
-      method: "POST",
-
-      body: JSON.stringify({
-        userId,
-
-        tripId,
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.text();
-
-      throw new Error(error || "Reservation failed");
-    }
-
-    return response.json();
+  async reserve(userId, tripId, seat) {
+    const result=await journeyApi.hold(tripId,seat);
+    return result.status==='HELD'?journeyApi.confirm(result.id):result;
   },
-
   async cancelReservation(id) {
-    const response = await request(`/reservations/${id}`, {
-      method: "DELETE",
-    });
-
-    return response.ok;
+    return journeyApi.cancel(id);
   },
 
   async getUsers() {
@@ -156,12 +106,17 @@ export const unishutApi = {
     throw new Error("Admin delete API connection pending");
   },
 
-  resetDemo() {
-    localStorage.removeItem("token");
-
-    localStorage.removeItem("user");
-  },
+  resetDemo() { clearAuth(); },
 };
 
 // keep old frontend imports working
 export const api = unishutApi;
+
+async function authResponse(response) {
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const details = data?.data && typeof data.data === 'object' ? Object.values(data.data).join(' ') : '';
+    throw new Error(details || data?.message || 'Unable to authenticate. Please try again.');
+  }
+  return data;
+}

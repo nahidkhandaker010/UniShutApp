@@ -480,7 +480,7 @@ public class TripService {
                                                 trip,
                                                 "BOARDED");
 
-                if (confirmedReservations > 0
+                if (reservationRepository.countByTripAndStatus(trip,"HELD") > 0 || reservationRepository.countByTripAndStatus(trip,"OFFERED") > 0 || confirmedReservations > 0
                                 || waitlistedReservations > 0
                                 || boardedReservations > 0) {
 
@@ -543,10 +543,8 @@ public class TripService {
 
                 Bus bus = trip.getBus();
 
-                long confirmedCount = reservationRepository
-                                .countByTripAndStatus(
-                                                trip,
-                                                "CONFIRMED");
+                long confirmedCount = java.util.stream.Stream.of("CONFIRMED", "BOARDED", "HELD", "OFFERED")
+                    .mapToLong(status -> reservationRepository.countByTripAndStatus(trip, status)).sum();
 
                 long waitlistedCount = reservationRepository
                                 .countByTripAndStatus(

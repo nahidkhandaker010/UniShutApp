@@ -1,28 +1,16 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import PageHeader from '../../components/PageHeader'
-import StatusBadge from '../../components/StatusBadge'
+import { useState } from 'react'
+import { Link,useNavigate,useParams } from 'react-router-dom'
 import Icon from '../../components/Icon'
-import SeatMap from '../../components/SeatMap'
+import { JourneyTitle,JourneyNotice,JourneyLoading } from '../../components/JourneyUI'
+import useJourneyLoad from '../../hooks/useJourneyLoad'
 import { api } from '../../services/unishutApi'
-import { useAuth } from '../../context/AuthContext'
-import { useToast } from '../../context/ToastContext'
-import { formatDateTime } from '../../utils/format'
-
+import { journeyApi,journeyTime,reservationPath } from '../../services/journeyApi'
 export default function TripDetails(){
- const {id}=useParams(); const {user}=useAuth(); const {notify}=useToast();
- const [trip,setTrip]=useState(null),[res,setRes]=useState(null),[seat,setSeat]=useState(null),[err,setErr]=useState(''),[loading,setLoading]=useState(false)
- const load=()=>Promise.all([api.getTrip(id),api.getReservations(user.id)]).then(([t,r])=>{setTrip(t);setRes(r.find(x=>x.tripId===id&&!['CANCELLED'].includes(x.status))||null)}).catch(e=>setErr(e.message))
- useEffect(()=>{load()},[id])
- const reserve=async()=>{setLoading(true);try{const r=await api.reserve(user.id,id,seat);setRes(r);await load();notify(r.status==='WAITLISTED'?'Joined waiting list':'Seat reserved successfully','success')}catch(e){setErr(e.message)}finally{setLoading(false)}}
- if(!trip)return <div className="surface card"><div className="skeleton"/></div>
- const left=Math.max(0,trip.bus.capacity-trip.reserved)
- const occupied=Array.from({length:trip.reserved},(_,i)=>`S-${i+1}`)
- return <>
- <PageHeader back eyebrow="Trip details" title={trip.route.name} description={`${trip.route.origin} → ${trip.route.destination}`} actions={<StatusBadge value={trip.status}/>}/>
- <div className="grid grid-2">
-  <div className="stack"><div className="surface card stack"><strong>{trip.bus.number}</strong><div className="row"><Icon name="clock"/><span>{formatDateTime(trip.startTime)}</span></div><div>{left} seats available</div><div className="muted">Stops: {trip.route.stops.join(' → ')}</div></div>
-  {!res && left>0 && <SeatMap capacity={trip.bus.capacity} selected={seat} onSelect={setSeat} occupied={occupied}/>}</div>
-  <div className="surface card stack"><h3>Reservation</h3>{err&&<div className="notice danger">{err}</div>}{res?<><StatusBadge value={res.status}/><p>Seat: <b>{res.seatNumber||'Waiting list'}</b></p>{res.qr&&<Link className="btn btn-primary" to={`/student/reservations/${res.id}/pass`}><Icon name="qr"/> Boarding Pass</Link>}</>:<button className="btn btn-primary" disabled={loading||(!seat&&left>0)} onClick={reserve}>{loading?'Processing...':left?'Reserve Selected Seat':'Join Waiting List'}</button>}</div>
- </div></>
+ const {id}=useParams(),nav=useNavigate();const [busy,setBusy]=useState(false),[actionError,setActionError]=useState('')
+ const {data,error,reload}=useJourneyLoad(()=>Promise.all([api.getTrip(id),api.getRoutes(),api.getBuses(),journeyApi.seats(id)]).then(([trip,routes,buses,seats])=>({trip,route:routes.find(r=>r.id===trip.routeId),bus:buses.find(b=>b.id===trip.busId),seats})),[id])
+ const mine=data?.seats.mine
+ async function select(seat){if(mine?.status==='HELD'&&mine.serialNumber===seat)return;setBusy(true);setActionError('');try{if(mine?.status==='HELD')await journeyApi.cancel(mine.id);await journeyApi.hold(id,seat);reload()}catch(e){setActionError(e.message);reload()}finally{setBusy(false)}}
+ async function confirm(){setBusy(true);setActionError('');try{const r=mine?await journeyApi.confirm(mine.id):await journeyApi.hold(id,null);nav(reservationPath(r))}catch(e){setActionError(e.message);reload()}finally{setBusy(false)}}
+ const full=data&&data.seats.occupiedSeats.length>=data.seats.capacity
+ return <div className="journey-page"><JourneyTitle title="Reserve Your Seat"/><JourneyNotice error={actionError||error} retry={reload}/>{!data&&!error?<JourneyLoading/>:data&&<><article className="j-trip-summary"><div><span className="j-chip">{data.bus?.number||'Campus shuttle'}</span><span>◷ {journeyTime(data.trip.startTime)}</span></div><h2>{data.route?.origin||data.trip.origin} → {data.route?.destination||data.trip.destination}</h2><p>{data.route?.name} · {data.seats.capacity} seats</p></article>{mine&&mine.status!=='HELD'?<div className="j-card"><h2>Your reservation: {mine.status.toLowerCase()}</h2><Link className="j-primary" to={reservationPath(mine)}>Open your reservation <Icon name="arrowRight" size={17}/></Link></div>:<><div className="j-section-label j-seat-heading"><span>SELECT YOUR SEAT</span><span>{mine?'1 seat held':'Choose one seat'}</span></div><div className="j-seat-map"><div className="j-bus-front"><span>ENTRANCE <Icon name="logout" size={13}/></span><span><Icon name="user" size={14}/> DRIVER</span></div><div className="j-seat-rows">{Array.from({length:Math.ceil(data.seats.capacity/4)},(_,row)=><div className="j-seat-row" key={row}>{[0,1,'aisle',2,3].map((col,index)=>{if(col==='aisle')return <span className="j-aisle" key="aisle">R{row+1}</span>;const seat=row*4+col+1;if(seat>data.seats.capacity)return <span key={index}/>;const selected=mine?.serialNumber===seat;const taken=data.seats.occupiedSeats.includes(seat)&&!selected;return <button key={seat} disabled={busy||taken} aria-label={`Seat ${seat}${taken?', occupied':selected?', selected':', available'}`} aria-pressed={selected} className={selected?'selected':taken?'occupied':''} onClick={()=>select(seat)}>{String(seat).padStart(2,'0')}</button>})}</div>)}</div><div className="j-seat-legend"><span><i/>Available</span><span><i/>Selected</span><span><i/>Occupied</span></div></div><div className="j-allocation"><div><span>Your Allocation<strong>{mine?`Seat ${mine.serialNumber}`:full?'Standby waiting list':'Select a seat'}</strong></span><span><b>CAMPUS PASS</b><small>Fare: Free</small></span></div><button className="j-primary" onClick={confirm} disabled={busy||(!mine&&!full)}>{busy?'Processing…':full&&!mine?'Join Waiting List':'Confirm Reservation'}<Icon name="arrowRight" size={16}/></button><p><Icon name="shield" size={12}/>{mine?.expiresAt?`Held until ${journeyTime(mine.expiresAt)}`:'Seats kept for 5 minutes after selection'} · UIU ID needed</p></div></>}</>}</div>
 }

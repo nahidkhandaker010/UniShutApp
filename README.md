@@ -44,8 +44,8 @@ On Windows, the frontend launcher temporarily maps a free drive letter when
 the repository path contains `#`, which Vite cannot otherwise resolve correctly.
 It removes its own mapping when the frontend exits normally.
 
-The default `dev` profile uses an **in-memory H2 database**: no MySQL setup is
-required, and data resets when the backend stops.
+The default `dev` profile uses a **local file H2 database**: no MySQL setup is
+required. Data survives restart in `Backend/data/unishut.mv.db` with the root launcher.
 Initial admin: `admin@unishut.com` / `Admin1234` (local development only).
 Register student accounts through the UI.
 
@@ -96,3 +96,33 @@ The backend's SQL placeholders, GPS simulators, WebSocket classes, deployment
 configuration, and Mobile source are retained for future work.
 
 Author: Md. Faruk Ahmed
+
+## Authentication screens and API
+
+- `/login`: Student, Driver and Admin roles. Students can sign in with their
+  9-digit student ID or registered email; the server checks the selected role.
+- `/register`: public registration is for students only. Requires a UIU email
+  (`@uiu.ac.bd` or a UIU subdomain), unique 9-digit student ID, password with
+  8+ characters including an uppercase letter and number, queue-rule agreement,
+  and a valid JPG/PNG campus ID photo (up to 2 MB / 20 megapixels).
+- Registration submits multipart `POST /api/auth/register`: `registration` is an
+  application/json part, `idCard` is the photo. It returns `{token, tokenType, user}`.
+  ID bytes are stored privately in the database and excluded from user responses.
+  Upload is a submission for future review, not proof of verified enrollment;
+  no administrator review screen or automatic enrollment check is implemented yet.
+- Login submits `{email, password, role, rememberMe}` to `/api/auth/login`.
+  Here `email` may contain a student ID. Remembered tokens last 30 days; otherwise
+  the JWT uses the configured default lifetime and browser session storage.
+  Logout clears both persistent and session authentication storage.
+- University SSO and self-service password reset are not configured. The UI
+  indicates this and directs recovery requests to the campus administrator.
+- The default H2 database now persists locally: accounts and submitted photos
+  survive restart. Database files are excluded from Git.
+
+Backend auth integration tests: `mvn -f Backend/pom.xml test`.
+They use an isolated H2 database and disable frontend/GPS startup.
+
+## Student routes, seat holds, waitlist and ID-card boarding
+
+See [the step-by-step journey guide](docs/student-journey.md) for all screens,
+booking rules, driver controls, API endpoints and hardware/map limitations.

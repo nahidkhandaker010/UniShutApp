@@ -31,7 +31,7 @@ public class NotificationController {
      * GET /api/notifications/user/{userId}
      */
     @GetMapping("/user/{userId}")
-    @PreAuthorize("hasAnyRole('ADMIN','DRIVER','STUDENT')")
+    @PreAuthorize("hasRole('ADMIN') or #userId == @userService.getUserByEmail(authentication.name).id")
     public ResponseEntity<List<NotificationDTO>> getUserNotifications(
             @PathVariable Long userId
     ) {
@@ -51,7 +51,7 @@ public class NotificationController {
      * GET /api/notifications/user/{userId}/unread
      */
     @GetMapping("/user/{userId}/unread")
-    @PreAuthorize("hasAnyRole('ADMIN','DRIVER','STUDENT')")
+    @PreAuthorize("hasRole('ADMIN') or #userId == @userService.getUserByEmail(authentication.name).id")
     public ResponseEntity<List<NotificationDTO>> getUnreadNotifications(
             @PathVariable Long userId
     ) {
@@ -71,7 +71,7 @@ public class NotificationController {
      * GET /api/notifications/{id}
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','DRIVER','STUDENT')")
+    @PreAuthorize("hasRole('ADMIN') or @notificationService.getNotificationById(#id).userId == @userService.getUserByEmail(authentication.name).id")
     public ResponseEntity<NotificationDTO> getNotificationById(
             @PathVariable Long id
     ) {
@@ -91,7 +91,7 @@ public class NotificationController {
      * PATCH /api/notifications/{userId}/{id}/read
      */
     @PatchMapping("/{userId}/{id}/read")
-    @PreAuthorize("hasAnyRole('ADMIN','DRIVER','STUDENT')")
+    @PreAuthorize("hasRole('ADMIN') or #userId == @userService.getUserByEmail(authentication.name).id")
     public ResponseEntity<NotificationDTO> markAsRead(
             @PathVariable Long userId,
             @PathVariable Long id
@@ -113,7 +113,7 @@ public class NotificationController {
      * DELETE /api/notifications/{userId}/{id}
      */
     @DeleteMapping("/{userId}/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','DRIVER','STUDENT')")
+    @PreAuthorize("hasRole('ADMIN') or #userId == @userService.getUserByEmail(authentication.name).id")
     public ResponseEntity<Void> deleteNotification(
             @PathVariable Long userId,
             @PathVariable Long id
@@ -137,7 +137,7 @@ public class NotificationController {
      * DELETE /api/notifications/user/{userId}
      */
     @DeleteMapping("/user/{userId}")
-    @PreAuthorize("hasAnyRole('ADMIN','DRIVER','STUDENT')")
+    @PreAuthorize("hasRole('ADMIN') or #userId == @userService.getUserByEmail(authentication.name).id")
     public ResponseEntity<Void> deleteAllNotifications(
             @PathVariable Long userId
     ) {

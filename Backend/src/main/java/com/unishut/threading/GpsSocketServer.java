@@ -56,6 +56,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * }
  */
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "unishut.gps.enabled", havingValue = "true", matchIfMissing = true)
 public class GpsSocketServer {
 
     private static final Logger logger =

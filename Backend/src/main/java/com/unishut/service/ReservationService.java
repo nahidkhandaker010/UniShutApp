@@ -1004,7 +1004,7 @@ public class ReservationService {
         }
 
 
-        return new ReservationDTO(
+        ReservationDTO dto = new ReservationDTO(
                 reservation.getId(),
 
                 user != null
@@ -1033,6 +1033,12 @@ public class ReservationService {
 
                 reservation.getQr()
         );
+        dto.setExpiresAt(reservation.getExpiresAt());
+        dto.setBoardedAt(reservation.getBoardedAt());
+        dto.setArrivalAlert(reservation.isArrivalAlert());
+        dto.setShareLocation(reservation.isShareLocation());
+        return dto;
+
     }
 
 

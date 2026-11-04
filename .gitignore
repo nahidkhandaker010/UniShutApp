@@ -15,3 +15,8 @@ Thumbs.db
 .env.*
 !.env.example
 !.env.*.example
+
+# Local H2 database and uploaded ID document storage (never commit)
+**/*.mv.db
+**/*.trace.db
+**/*.lock.db

@@ -1,16 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
-import PageHeader from '../../components/PageHeader'
-import StatusBadge from '../../components/StatusBadge'
-import Icon from '../../components/Icon'
-import { api } from '../../services/unishutApi'
+import { useEffect,useRef,useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
-import { formatDateTime } from '../../utils/format'
-
+import { api } from '../../services/unishutApi'
+import { journeyApi,journeyTime } from '../../services/journeyApi'
+import useJourneyLoad from '../../hooks/useJourneyLoad'
+import IdPunchPanel from '../../components/IdPunchPanel'
+import PageHeader from '../../components/PageHeader'
 export default function DriverTrip(){
-  const {user}=useAuth(); const [d,setD]=useState(null)
-  useEffect(()=>{api.getDashboard('DRIVER').then(setD)},[])
-  const maps=useMemo(()=>d?{r:Object.fromEntries(d.routes.map(x=>[x.id,x])),b:Object.fromEntries(d.buses.map(x=>[x.id,x]))}:{},[d])
-  if(!d)return <div className="surface card"><div className="skeleton"/></div>
-  const bus=d.buses.find(b=>b.driver===user.name)||d.buses.find(b=>b.status==='ACTIVE'); const t=d.trips.find(x=>x.busId===bus?.id&&x.status==='SCHEDULED')||d.trips[0]; const route=t?maps.r[t.routeId]:null
-  return <><PageHeader eyebrow="Driver assignment" title="Assigned trip" description="Trip information relevant to the driver GPS client and boarding workflow."/>{t?<div className="grid grid-2" style={{alignItems:'start'}}><div className="surface card stack"><div className="row-between"><h2 style={{margin:0}}>{route?.name}</h2><StatusBadge value={t.status}/></div><div className="divider"/><div className="row"><div className="icon-box"><Icon name="clock"/></div><div><span className="muted small">Departure</span><strong style={{display:'block'}}>{formatDateTime(t.startTime)}</strong></div></div><div className="row"><div className="icon-box"><Icon name="bus"/></div><div><span className="muted small">Vehicle</span><strong style={{display:'block'}}>{maps.b[t.busId]?.number} • {maps.b[t.busId]?.plate}</strong></div></div><div className="row"><div className="icon-box"><Icon name="users"/></div><div><span className="muted small">Confirmed seats</span><strong style={{display:'block'}}>{t.reserved}</strong></div></div></div><div className="surface card"><h3 style={{marginTop:0}}>Route stops</h3><div className="stack">{route?.stops.map((s,i)=><div className="row" key={s}><span className="step-no" style={{width:38,height:38,borderRadius:12}}>{i+1}</span><strong>{s}</strong></div>)}</div></div></div>:<div className="notice">No assigned trip found.</div>}</>
+ const {user}=useAuth(),[selected,setSelected]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[gps,setGps]=useState(false),[passengers,setPassengers]=useState(null)
+ const watch=useRef(null)
+ const {data,error:loadError,reload}=useJourneyLoad(()=>api.getDashboard('DRIVER',user.id),[user.id],10000,true)
+ const assigned=data?.buses.filter(b=>b.driverId===user.id)||[]
+ const trips=data?.trips.filter(t=>assigned.some(b=>b.id===t.busId)&&!['COMPLETED','CANCELLED'].includes(t.status))||[]
+ const trip=trips.find(t=>String(t.id)===selected)||trips[0]
+ const tripId=trip?.id
+ useEffect(()=>{setGps(false);return()=>{if(watch.current!==null)navigator.geolocation.clearWatch(watch.current);watch.current=null}},[tripId])
+ async function state(status){setBusy(true);setError('');try{await journeyApi.state(tripId,status);reload()}catch(e){setError(e.message)}finally{setBusy(false)}}
+ function toggleGps(enabled){setError('');if(!enabled){if(watch.current!==null)navigator.geolocation.clearWatch(watch.current);watch.current=null;setGps(false);return}if(!navigator.geolocation){setError('Browser location services are unavailable.');return}setGps(true);watch.current=navigator.geolocation.watchPosition(pos=>journeyApi.gps(tripId,pos.coords.latitude,pos.coords.longitude,pos.coords.speed==null?null:pos.coords.speed*3.6).catch(e=>{toggleGps(false);setError(e.message)}),()=>{toggleGps(false);setError('Location permission was denied or GPS is unavailable.')},{enableHighAccuracy:true,maximumAge:10000,timeout:20000})}
+ return <><PageHeader title="Assigned Trip & ID Boarding" description="Operate only your assigned shuttle. Confirm physical ID cards at boarding."/>{(error||loadError)&&<div className="notice danger" role="alert">{error||loadError}</div>}{!data&&!loadError?<p>Loading assignment…</p>:!trip?<div className="notice">No active trip assigned. Ask the administrator to assign a driver and schedule a trip.</div>:<><section className="surface card stack"><label className="label">Assigned trip<select className="select" value={trip.id} onChange={e=>{toggleGps(false);setPassengers(null);setSelected(e.target.value)}}>{trips.map(t=><option key={t.id} value={t.id}>{t.busNumber} · {t.routeName}</option>)}</select></label><button className="btn btn-ghost" onClick={async()=>{try{setPassengers(await journeyApi.passengers(tripId))}catch(e){setError(e.message)}}}>View consenting rider locations</button>{passengers&&<div className="notice"><strong>{passengers.length} fresh rider location(s)</strong>{passengers.map(p=><p key={p.reservationId}>Reservation #{p.reservationId}: {Number(p.latitude).toFixed(5)}, {Number(p.longitude).toFixed(5)} · {journeyTime(p.timestamp)}</p>)}</div>}<h2>{trip.origin} → {trip.destination}</h2><p>{journeyTime(trip.startTime)} · {trip.status.replaceAll('_',' ')}</p><div className="row">{trip.status==='SCHEDULED'&&<button className="btn btn-primary" disabled={busy} onClick={()=>state('BOARDING')}>Open Boarding</button>}{trip.status==='BOARDING'&&<button className="btn btn-primary" disabled={busy} onClick={()=>state('IN_PROGRESS')}>Start Trip</button>}{trip.status==='IN_PROGRESS'&&<button className="btn btn-primary" disabled={busy} onClick={()=>{if(window.confirm('Mark this trip completed?')){toggleGps(false);state('COMPLETED')}}}>Complete Trip</button>}</div>{['BOARDING','IN_PROGRESS'].includes(trip.status)&&<label className="row"><input type="checkbox" checked={gps} onChange={e=>toggleGps(e.target.checked)}/> Share driver GPS with this shuttle’s passengers while this page is open</label>}</section>{['BOARDING','IN_PROGRESS'].includes(trip.status)&&<IdPunchPanel tripId={trip.id} onPunched={reload}/>}</>}</>
 }

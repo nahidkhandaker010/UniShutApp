@@ -49,7 +49,7 @@ public class AuthService {
 
 
     /**
-     * Register a new student or driver and return
+     * Register a new student and return
      * an authenticated JWT response.
      */
     public AuthResponse register(
@@ -112,7 +112,7 @@ public class AuthService {
 
 
         User user =
-                userRepository.findByEmail(email)
+                (email.contains("@") ? userRepository.findByEmail(email) : userRepository.findByUniversityId(email.replaceAll("\\s", "")))
                         .orElseThrow(() ->
                                 new BadRequestException(
                                         "Invalid email or password"
@@ -143,12 +143,10 @@ public class AuthService {
         }
 
 
-        String token =
-                jwtService.generateToken(
-                        user.getEmail(),
-                        user.getRole()
-                );
-
+        if (request.getRole() == null || !user.getRole().equals(request.getRole())) {
+            throw new BadRequestException("Invalid credentials or selected role");
+        }
+        String token = jwtService.generateToken(user.getEmail(), user.getRole(), request.isRememberMe());
 
         UserDTO userDTO =
                 userService.toDTO(user);

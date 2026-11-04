@@ -22,6 +22,15 @@ import java.util.Map;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
+    public ResponseEntity<ApiResponse<Void>> missingPart(Exception error) {
+        return ResponseEntity.badRequest().body(ApiResponse.error("Registration details and ID card photo are required"));
+    }
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> tooLarge(Exception error) {
+        return ResponseEntity.status(413).body(ApiResponse.error("Upload a JPG or PNG image up to 2 MB"));
+    }
+
 
     /**
      * Handles resources that cannot be found.

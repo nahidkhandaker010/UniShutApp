@@ -97,6 +97,15 @@ public class User {
     )
     private boolean enabled = true;
 
+    // Private enrollment document; never included in public UserDTO responses.
+    @Lob
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private byte[] idCard;
+    public void setIdCard(byte[] value) { idCard = value; }
+
+    private boolean queueRulesAccepted;
+    public void setQueueRulesAccepted(boolean value) { queueRulesAccepted = value; }
+
     /**
      * Account creation time.
      */

@@ -1,9 +1,12 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import Logo from '../components/Logo'
+import { CampusBrand } from '../pages/shared/LandingPage'
 import Icon from '../components/Icon'
 import ThemeToggle from '../components/ThemeToggle'
+import StudentProfileMenu from '../components/StudentProfileMenu'
 import { useAuth } from '../context/AuthContext'
+import '../styles/journeys.css'
 
 const roleLinks = {
   STUDENT:[['/student','home','Dashboard',true],['/student/trips','route','Browse trips'],['/student/reservations','ticket','My reservations'],['/student/live','map','Live tracking'],['/student/notifications','bell','Notifications'],['/student/tools','settings','Student tools'],['/student/seats','bus','Seat reservation'],['/student/history','clock','Trip history'],['/student/seat-map','bus','Bus seat map'],['/student/qr','ticket','QR boarding'],['/student/analytics','chart','Travel analytics'],['/student/profile','user','Profile']],
@@ -13,8 +16,11 @@ const roleLinks = {
 
 export default function AppLayout() {
   const {user,logout}=useAuth(); const navigate=useNavigate(); const [open,setOpen]=useState(false)
+  const location=useLocation()
+  const pageTitle=location.pathname.includes('/trips/')?'Reserve Your Seat':location.pathname.endsWith('/waitlist')?'Waiting List':location.pathname.endsWith('/queue')?'Your Queue':location.pathname.endsWith('/status')?'Boarding Status':location.pathname.endsWith('/pass')?'Boarding Pass':location.pathname==='/student/trips'?'Routes Schedules':location.pathname==='/student/live'?'Live Tracking':location.pathname==='/student/reservations'?'My Passes':location.pathname==='/student/notifications'?'Notifications':'Student Profile'
   const links=roleLinks[user.role]||[]
   const signout=()=>{logout();navigate('/')}
+  if (user.role==='STUDENT') return <div className={`sd-shell ${location.pathname!=='/student'?'journey-shell':''}`}><header className="sd-header"><div>{location.pathname==='/student'?<CampusBrand/>:<div className="j-header-title"><button aria-label="Back to overview" onClick={()=>navigate('/student')}><Icon name="arrowLeft" size={19}/></button><strong>{pageTitle}</strong></div>}<nav aria-label="Student navigation"><Link to="/student/trips">Routes</Link><Link to="/student/live">Tracking</Link><Link to="/student/reservations">My passes</Link></nav><div><Link to="/student/notifications" aria-label="Notifications"><Icon name="bell" size={20}/></Link><StudentProfileMenu user={user} onLogout={signout}/><ThemeToggle compact/></div></div></header><main className="sd-content"><Outlet/></main><nav className="sd-bottom-nav" aria-label="Student mobile navigation">{[['/student','bus','Overview'],['/student/trips','route','Routes'],['/student/live','location','Tracking'],['/student/reservations','ticket','Passes']].map(([to,icon,label])=><NavLink to={to} end={to==='/student'} key={to}><Icon name={icon}/><span>{label}</span></NavLink>)}</nav></div>
   return <div className="app-shell">
     <div className={`sidebar-overlay ${open?'open':''}`} onClick={()=>setOpen(false)}/>
     <aside className={`sidebar ${open?'open':''}`}><div className="sidebar-head"><Logo to={`/${user.role.toLowerCase()}`}/><button className="btn btn-ghost icon-only mobile-sidebar-trigger" onClick={()=>setOpen(false)}><Icon name="close"/></button></div>

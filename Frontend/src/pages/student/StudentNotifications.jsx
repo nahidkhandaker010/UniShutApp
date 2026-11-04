@@ -1,5 +1,6 @@
-import PageHeader from '../../components/PageHeader'
-export default function StudentNotifications(){
- const items=[['Reservation confirmed','Your shuttle seat has been reserved.'],['Live tracking ready','Open live tracking before departure.'],['QR boarding','Keep your boarding pass ready.']]
- return <><PageHeader title="Notifications" subtitle="Important shuttle updates"/><div className="panel-list">{items.map(x=><div className="panel" key={x[0]}><h3>{x[0]}</h3><p>{x[1]}</p></div>)}</div></>
-}
+import { useState } from 'react'
+import useJourneyLoad from '../../hooks/useJourneyLoad'
+import { journeyRequest } from '../../services/journeyApi'
+import { useAuth } from '../../context/AuthContext'
+import { JourneyTitle,JourneyNotice,JourneyLoading } from '../../components/JourneyUI'
+export default function StudentNotifications(){const {user}=useAuth();const [actionError,setActionError]=useState('');const {data,error,reload}=useJourneyLoad(()=>journeyRequest(`/notifications/user/${user.id}`),[user.id]);async function read(id){try{await journeyRequest(`/notifications/${user.id}/${id}/read`,{method:'PATCH'});reload()}catch(e){setActionError(e.message)}}return <div className="journey-page"><JourneyTitle title="Notifications"/><JourneyNotice error={error||actionError} retry={reload}/>{!data&&!error?<JourneyLoading/>:data&&!data.length?<div className="j-card">You’re all caught up. Seat offers and boarding updates will appear here.</div>:data?.map(n=><article className="j-card" key={n.id}><h2>{n.title}</h2><p>{n.message}</p>{!n.read&&<button className="j-secondary" onClick={()=>read(n.id)}>Mark as read</button>}</article>)}</div>}

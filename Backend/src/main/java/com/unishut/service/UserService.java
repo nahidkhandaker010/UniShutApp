@@ -49,7 +49,7 @@ public class UserService {
 
 
     /**
-     * Register a new STUDENT or DRIVER.
+     * Register a new STUDENT.
      *
      * ADMIN accounts are intentionally not created through
      * public registration.
@@ -65,23 +65,27 @@ public class UserService {
                 request.getEmail()
         );
 
+        if (!email.matches("[^\\s@]+@(?:[a-z0-9-]+\\.)*uiu\\.ac\\.bd")) {
+            throw new BadRequestException("Use your official UIU campus email");
+        }
+        if (!request.isQueueRulesAccepted()) throw new BadRequestException("Please agree to the queue rules");
+        if (request.getIdCard() == null || request.getIdCard().length == 0) throw new BadRequestException("Upload your UIU ID card");
         String role = normalizeRole(
                 request.getRole()
         );
 
 
         /*
-         * Public registration only allows STUDENT and DRIVER.
+         * Public registration only allows STUDENT.
          *
          * RegisterRequest already validates this at the
          * controller level, but we check again here because
          * service methods should not blindly trust callers.
          */
-        if (!role.equals("STUDENT")
-                && !role.equals("DRIVER")) {
+        if (!role.equals("STUDENT")) {
 
             throw new BadRequestException(
-                    "Only STUDENT and DRIVER accounts can be registered"
+                    "Public registration is for students only"
             );
         }
 
@@ -104,11 +108,11 @@ public class UserService {
                 request.getUniversityId()
         );
 
-        if (role.equals("STUDENT")
-                && universityId == null) {
+        if (universityId != null) universityId = universityId.replaceAll("\\s", "");
+        if (universityId == null || !universityId.matches("[0-9]{9}")) {
 
             throw new BadRequestException(
-                    "University ID is required for student registration"
+                    "Use your 9-digit UIU student ID"
             );
         }
 
@@ -151,6 +155,8 @@ public class UserService {
         user.setUniversityId(universityId);
 
         user.setEnabled(true);
+        user.setIdCard(request.getIdCard());
+        user.setQueueRulesAccepted(request.isQueueRulesAccepted());
 
 
         User savedUser = userRepository.save(user);

@@ -1,21 +1,13 @@
 package com.unishut.dto;
 
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.AssertTrue;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/**
- * Request body used when creating a new uniShut account.
- *
- * Supported roles:
- *
- * STUDENT
- * DRIVER
- *
- * ADMIN accounts should normally be created by the
- * system administrator rather than through public registration.
- */
+/** Public student registration details; an ID photo is sent as a separate multipart part. */
 public class RegisterRequest {
 
     /**
@@ -47,10 +39,11 @@ public class RegisterRequest {
      */
     @NotBlank(message = "Password is required")
     @Size(
-            min = 6,
+            min = 8,
             max = 100,
-            message = "Password must be between 6 and 100 characters"
+            message = "Password must be between 8 and 100 characters"
     )
+    @Pattern(regexp = "(?s)(?=.*[A-Z])(?=.*[0-9]).{8,100}", message = "Use 8+ characters, an uppercase letter and a number")
     private String password;
 
 
@@ -67,8 +60,8 @@ public class RegisterRequest {
      */
     @NotBlank(message = "Role is required")
     @Pattern(
-            regexp = "STUDENT|DRIVER",
-            message = "Role must be either STUDENT or DRIVER"
+            regexp = "STUDENT",
+            message = "Public registration is for students only"
     )
     private String role;
 
@@ -85,6 +78,15 @@ public class RegisterRequest {
             message = "University ID must not exceed 50 characters"
     )
     private String universityId;
+
+    @AssertTrue(message = "Please agree to the queue rules")
+    private boolean queueRulesAccepted;
+    @JsonIgnore
+    private byte[] idCard;
+    public boolean isQueueRulesAccepted() { return queueRulesAccepted; }
+    public void setQueueRulesAccepted(boolean value) { queueRulesAccepted = value; }
+    public byte[] getIdCard() { return idCard; }
+    public void setIdCard(byte[] value) { idCard = value; }
 
 
     /**
