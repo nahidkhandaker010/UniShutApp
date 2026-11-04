@@ -49,7 +49,7 @@
 
     <properties>
 
-        <java.version>17</java.version>
+        <java.version>25</java.version>
 
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
@@ -57,13 +57,10 @@
 
         <!--
             Override Spring Boot's managed Lombok version.
-            Spring Boot 3.3.5 manages Lombok 1.18.34, which does NOT
-            support Java 23/24/26 and causes:
-              java.lang.ExceptionInInitializerError
-              com.sun.tools.javac.code.TypeTag :: UNKNOWN
-            Lombok 1.18.38+ adds support for newer JDKs.
+            Spring Boot 3.3.5 manages an older Lombok release. Use the
+            current Lombok release for compatibility with the Java 25 compiler.
         -->
-        <lombok.version>1.18.38</lombok.version>
+        <lombok.version>1.18.48</lombok.version>
 
     </properties>
 
@@ -297,7 +294,7 @@
 
             <!-- =================================================
                  Maven Compiler Plugin
-                 Explicit Java 17 configuration
+                 Explicit Java 25 configuration
                  ================================================= -->
 
             <plugin>
@@ -308,7 +305,7 @@
 
                 <configuration>
 
-                    <release>17</release>
+                    <release>25</release>
 
                 </configuration>
 

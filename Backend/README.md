@@ -1,6 +1,6 @@
 # UniShut backend
 
-Spring Boot / Java 17. Entry point: `com.unishut.UniShutApplication`.
+Spring Boot / Java 25. Entry point: `com.unishut.UniShutApplication`.
 See the repository README for setup, database profiles and root run commands.
 
 ```powershell
