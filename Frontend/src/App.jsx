@@ -31,11 +31,9 @@ import TripHistory from './pages/student/TripHistory'
 import StudentSeatMap from './pages/student/StudentSeatMap'
 import StudentQRCode from './pages/student/StudentQRCode'
 import StudentAnalytics from './pages/student/StudentAnalytics'
-import PageLoader from './components/PageLoader'
 
 export default function App(){
   return <>
-    <PageLoader/>
     <Routes>
     <Route element={<PublicLayout/>}>
       <Route path="/" element={<LandingPage/>}/>
