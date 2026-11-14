@@ -1,3 +1,32 @@
 import PageHeader from '../../components/PageHeader'
 import { useAuth } from '../../context/AuthContext'
-export default function ProfilePage(){const {user}=useAuth();return <><PageHeader eyebrow="Account" title="Profile" description="Your current uniShut account details."/><div className="surface card" style={{maxWidth:700}}><div className="row" style={{marginBottom:22}}><div className="avatar" style={{width:58,height:58,borderRadius:18,fontSize:'1.3rem'}}>{user.name?.[0]}</div><div><h2 style={{margin:'0 0 3px'}}>{user.name}</h2><span className="badge info">{user.role}</span></div></div><div className="form-grid"><label className="label">Name<input className="input" value={user.name||''} disabled/></label><label className="label">Email<input className="input" value={user.email||''} disabled/></label>{user.universityId&&<label className="label">University ID<input className="input" value={user.universityId} disabled/></label>}<label className="label">Account status<input className="input" value="Active" disabled/></label></div><p className="muted small" style={{marginBottom:0,marginTop:18}}>Profile editing is intentionally frontend-safe in this demo. Connect this form to your Spring Boot user profile endpoint when the backend is available.</p></div></>}
+import './profile.css'
+
+export default function ProfilePage() {
+  const { user } = useAuth()
+  const fields = [
+    ['Name', user.name],
+    ['Email', user.email],
+    ...(user.universityId ? [['University ID', user.universityId]] : []),
+    ['Account status', user.enabled === false ? 'Inactive' : 'Active'],
+  ]
+
+  return <section className="account-profile">
+    <PageHeader eyebrow="Account" title="Profile" description="Your current uniShut account details."/>
+    <div className="account-profile-card">
+      <div className="account-profile-person">
+        <span className="account-profile-avatar" aria-hidden="true">{user.name?.[0]?.toUpperCase() || 'U'}</span>
+        <div>
+          <h2>{user.name}</h2>
+          <span className="account-profile-role">{user.role}</span>
+        </div>
+      </div>
+      <dl className="account-profile-fields">
+        {fields.map(([label, value]) => <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value || '—'}</dd>
+        </div>)}
+      </dl>
+    </div>
+  </section>
+}

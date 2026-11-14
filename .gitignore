@@ -20,3 +20,6 @@ Thumbs.db
 **/*.mv.db
 **/*.trace.db
 **/*.lock.db
+
+# Local archive of retired project files
+/.local-backups/
