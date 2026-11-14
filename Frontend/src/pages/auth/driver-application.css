@@ -40,3 +40,13 @@
 .driver-submit:disabled { opacity: .65; }
 .driver-signin { text-align: center; font-size: .82rem; margin-top: 16px; }
 .driver-signin a { font-weight: 700; }
+/* Match the student registration palette while retaining the driver fields. */
+.driver-application .uiu-auth,
+.driver-application .uiu-auth-page {
+  background: #faf8ff;
+}
+.driver-application .uiu-auth { --auth-accent: #aa3d00; }
+.driver-input { background: #fff; border-color: #f2edf7; }
+.driver-upload-prompt { background: #f4f0fc; border-color: #e8e0f4; }
+.driver-submit { background: var(--auth-accent); }
+.driver-tag, .driver-camera { background: #ffede2; }

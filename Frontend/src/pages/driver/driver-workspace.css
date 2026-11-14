@@ -75,3 +75,26 @@
   .dw-main { width:100%; padding:0; }
   .dw-passengers li { break-inside:avoid; }
 }
+.sd-shell.journey-shell.driver-workspace {
+  --dw-red: #ac380a;
+  --dw-text: var(--j-text);
+  --dw-muted: var(--j-muted);
+  --dw-paper: var(--j-card);
+  --dw-soft: var(--j-card);
+  --dw-border: var(--j-line);
+  --dw-tint: #fff0e7;
+}
+.driver-workspace .dw-main { width: 100%; max-width: 650px; }
+.driver-workspace .dw-screen h1 { text-align: left; font-size: clamp(1.45rem, 4vw, 2rem); }
+.driver-workspace .dw-panel { border-radius: 18px; box-shadow: 0 2px 5px #00000006; }
+.driver-workspace .dw-metrics { background: var(--j-card); border: 1px solid var(--j-line); border-radius: 16px; }
+.driver-workspace .dw-nav { width: 100%; right: 0; left: 0; transform: none; }
+.driver-workspace .sd-header nav .active { color: var(--dw-red); font-weight: 700; }
+.driver-workspace .sd-profile-dropdown > div:not(.sd-profile-details) a { display: block; padding: 10px; font-size: 12px; }
+:root[data-theme=dark] .sd-shell.journey-shell.driver-workspace {
+  --dw-red: #ffad82;
+  --dw-tint: #492c23;
+}
+@media(min-width: 701px) {
+  .driver-workspace .dw-nav { display: none; }
+}

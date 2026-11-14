@@ -10,13 +10,12 @@ function csvCell(value) {
 }
 
 export default function DriverPassengers() {
-  const { trip, bus, preview } = useDriver()
+  const { trip, bus } = useDriver()
   const [filter, setFilter] = useState('All')
   const [query, setQuery] = useState('')
-  const { data: remote, error, reload } = useJourneyLoad(
-    () => !preview && trip ? journeyRequest('/reservations/trip/' + trip.id) : Promise.resolve([]), [trip?.id], preview ? 0 : 5000
+  const { data, error, reload } = useJourneyLoad(
+    () => trip ? journeyRequest('/reservations/trip/' + trip.id) : Promise.resolve([]), [trip?.id]
   )
-  const data = preview?.passengers ?? remote
   const passengers = (data || []).filter(row => ['CONFIRMED', 'BOARDED', 'WAITLISTED', 'OFFERED', 'HELD'].includes(row.status))
   const boards = passengers.filter(row => row.status === 'BOARDED')
   const waiting = passengers.filter(row => row.status !== 'BOARDED')

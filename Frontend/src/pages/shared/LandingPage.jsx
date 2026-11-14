@@ -3,8 +3,8 @@ import Icon from '../../components/Icon'
 import shuttle from '../../assets/dashboard-background.jpg'
 import { useAuth } from '../../context/AuthContext'
 
-export function CampusBrand() {
-  return <Link to="/" className="campus-brand" aria-label="uniShut home"><span className="campus-brand-icon"><Icon name="bus" size={25}/></span><span>uni<span>Shut</span><i>.</i><small>CAMPUS IN MOTION</small></span></Link>
+export function CampusBrand({ to = "/" } = {}) {
+  return <Link to={to} className="campus-brand" aria-label="uniShut home"><span className="campus-brand-icon"><Icon name="bus" size={25}/></span><span>uni<span>Shut</span><i>.</i><small>CAMPUS IN MOTION</small></span></Link>
 }
 
 export default function LandingPage() {

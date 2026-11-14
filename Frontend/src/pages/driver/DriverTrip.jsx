@@ -5,10 +5,10 @@ import { journeyApi, journeyTime } from '../../services/journeyApi'
 import { useDriver } from './DriverWorkspace'
 
 const actions = { SCHEDULED: ['Open Boarding', 'BOARDING'], BOARDING: ['Start Trip', 'IN_PROGRESS'], IN_PROGRESS: ['Complete & End Trip', 'COMPLETED'] }
-const statuses = { SCHEDULED: 'Scheduled', BOARDING: 'Boarding Open', IN_PROGRESS: 'In Progress', COMPLETED: 'Completed' }
+const statuses = { SCHEDULED: 'Scheduled', BOARDING: 'Boarding Open', IN_PROGRESS: 'In Progress' }
 
 export default function DriverTrip() {
-  const { data, trip, trips, bus, route, setSelected, gps, stopGps, reload, preview } = useDriver()
+  const { data, trip, trips, bus, route, setSelected, gps, stopGps, reload } = useDriver()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function update(status) {
@@ -16,8 +16,7 @@ export default function DriverTrip() {
     setBusy(true)
     setError('')
     try {
-      if (preview) preview.setStatus(status)
-      else await journeyApi.state(trip.id, status)
+      await journeyApi.state(trip.id, status)
       if (status === 'COMPLETED') stopGps()
       reload()
     } catch (err) {

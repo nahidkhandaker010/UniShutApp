@@ -79,4 +79,33 @@ class AuthFlowTest {
         mvc.perform(multipart("/auth/register").file(registration("student4@uiu.ac.bd", "abc", "STUDENT", true)).file(card()))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test void driverCanSignInOnlyAfterAdminApprovesApplication() throws Exception {
+        String email = "approval-test@uiu.ac.bd";
+        var application = new MockMultipartFile("application", "application.json", "application/json",
+                mapper.writeValueAsBytes(Map.of("name", "Test Driver", "staffId", "UIU-DRV-TEST", "email", email,
+                        "mobile", "1712345678", "pin", "5678", "password", "Student123!", "agreed", true)));
+        mvc.perform(multipart("/auth/driver-applications").file(application).file(card()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PENDING"));
+        byte[] driverLogin = mapper.writeValueAsBytes(Map.of("email", email, "password", "Student123!", "role", "DRIVER"));
+        mvc.perform(post("/auth/login").contentType("application/json").content(driverLogin)).andExpect(status().isBadRequest());
+        String admin = mvc.perform(post("/auth/login").contentType("application/json")
+                .content(mapper.writeValueAsBytes(Map.of("email", "admin@unishut.com", "password", "Admin1234", "role", "ADMIN"))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String auth = "Bearer " + mapper.readTree(admin).get("token").asText();
+        String endpoint = "/admin/driver-applications";
+        mvc.perform(get(endpoint)).andExpect(status().isForbidden());
+        var response = mvc.perform(get(endpoint).header("Authorization", auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].passwordHash").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        long id = mapper.readTree(response).get(0).get("id").asLong();
+        mvc.perform(get(endpoint + "/" + id + "/photo").header("Authorization", auth))
+                .andExpect(status().isOk()).andExpect(content().contentType("image/png"));
+        mvc.perform(post(endpoint + "/" + id + "/approve").header("Authorization", auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
+        mvc.perform(post("/auth/login").contentType("application/json").content(driverLogin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.user.role").value("DRIVER"));
+        mvc.perform(post(endpoint + "/" + id + "/approve").header("Authorization", auth))
+                .andExpect(status().isBadRequest());
+    }
 }

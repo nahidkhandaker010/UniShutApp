@@ -17,10 +17,3 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 export const useAuth = () => useContext(AuthContext)
-
-export function PreviewAuthProvider({ user, children }) {
-  const [previewUser, setPreviewUser] = useState(user)
-  return <AuthContext.Provider value={{ user: previewUser, isAuthenticated: !!previewUser, logout: () => setPreviewUser(null) }}>
-    {children}
-  </AuthContext.Provider>
-}

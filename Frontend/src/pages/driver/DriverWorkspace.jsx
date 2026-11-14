@@ -5,7 +5,9 @@ import { useAuth } from '../../context/AuthContext'
 import useJourneyLoad from '../../hooks/useJourneyLoad'
 import { api } from '../../services/unishutApi'
 import { journeyApi } from '../../services/journeyApi'
-import { driverPreviewEnabled, useDriverPreview } from './driverPreview'
+import { CampusBrand } from '../shared/LandingPage'
+import ThemeToggle from '../../components/ThemeToggle'
+import StudentProfileMenu from '../../components/StudentProfileMenu'
 import './driver-workspace.css'
 
 const DriverContext = createContext(null)
@@ -20,11 +22,7 @@ const tabs = [
 
 export default function DriverWorkspace() {
   const { user, logout } = useAuth()
-  const preview = useDriverPreview()
-  const remote = useJourneyLoad(() => driverPreviewEnabled ? Promise.resolve(null) : api.getDashboard('DRIVER', user.id),
-    [user.id], driverPreviewEnabled ? 0 : 10000, true)
-  const { error, reload } = remote
-  const data = driverPreviewEnabled ? preview.data : remote.data
+  const { data, error, reload } = useJourneyLoad(() => api.getDashboard('DRIVER', user.id), [user.id], 10000, true)
   const [selected, setSelected] = useState('')
   const [gps, setGps] = useState({ active: false })
   const watch = useRef(null)
@@ -32,7 +30,7 @@ export default function DriverWorkspace() {
   const sending = useRef(false)
   const buses = data?.buses.filter(bus => bus.driverId === user.id) || []
   const trips = (data?.trips || []).filter(trip => buses.some(bus => bus.id === trip.busId)
-    && ['SCHEDULED', 'BOARDING', 'IN_PROGRESS', ...(driverPreviewEnabled ? ['COMPLETED'] : [])].includes(trip.status))
+    && ['SCHEDULED', 'BOARDING', 'IN_PROGRESS'].includes(trip.status))
     .sort((a,b) => Number(canBroadcast(b)) - Number(canBroadcast(a)) || new Date(a.startTime) - new Date(b.startTime))
   const trip = trips.find(item => String(item.id) === selected) || trips[0]
   const bus = buses.find(item => item.id === trip?.busId)
@@ -57,10 +55,6 @@ export default function DriverWorkspace() {
 
   function startGps() {
     if (!canBroadcast(trip) || watch.current !== null) return
-    if (driverPreviewEnabled) {
-      setGps({ active: true, report: { timestamp: new Date().toISOString(), latitude: 23.79, longitude: 90.45, speedKmh: 24 }, accuracy: 8 })
-      return
-    }
     if (!navigator.geolocation) {
       stopGps('Location is unavailable in this browser.')
       return
@@ -83,20 +77,26 @@ export default function DriverWorkspace() {
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 })
   }
 
-  return <DriverContext.Provider value={{ data, error, reload, trips, trip, bus, route, setSelected, gps, startGps, stopGps, preview: driverPreviewEnabled ? preview : null }}>
-    <div className="driver-workspace">
-      <header className="dw-header">
-        <div><strong>uniShut Driver</strong><small>{bus?.number || 'Shuttle operations'}</small></div>
-        <details className="dw-account"><summary aria-label="Driver account"><Icon name="user" size={18}/></summary>
-          <div><Link to="/driver/profile">My profile</Link><Link to="/driver/history">Trip history</Link><button onClick={() => { stopGps(); logout() }}>Log out</button></div>
-        </details>
-      </header>
-      <main className="dw-main">
-        {driverPreviewEnabled && <p className="dw-panel" role="status"><strong>Local driver preview</strong> · Sample trip, passengers and GPS.</p>}
+  return <DriverContext.Provider value={{ data: data && { ...data, buses }, error, reload, trips, trip, bus, route, setSelected, gps, startGps, stopGps }}>
+    <div className="sd-shell journey-shell driver-workspace">
+      <header className="sd-header"><div>
+        <CampusBrand to="/driver/trip"/>
+        <nav aria-label="Driver navigation">
+          {tabs.map(([to, icon, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
+        </nav>
+        <div>
+          <Link to="/driver/notifications" aria-label="Notifications"><Icon name="bell" size={20}/></Link>
+          <StudentProfileMenu user={user} profilePath="/driver/profile" onLogout={() => { stopGps(); logout() }}>
+            <Link to="/driver/history">Trip history</Link>
+          </StudentProfileMenu>
+          <ThemeToggle compact/>
+        </div>
+      </div></header>
+      <main className="sd-content dw-main">
         {error && <p className="dw-error" role="alert">{error} <button onClick={reload}>Retry</button></p>}
         <Outlet/>
       </main>
-      <nav className="dw-nav" aria-label="Driver navigation">
+      <nav className="sd-bottom-nav dw-nav" aria-label="Driver navigation">
         {tabs.map(([to, icon, label]) => <NavLink key={to} to={to}><Icon name={icon} size={21}/>{label}</NavLink>)}
       </nav>
     </div>

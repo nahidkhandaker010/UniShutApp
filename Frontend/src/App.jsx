@@ -1,5 +1,4 @@
-import { PreviewAuthProvider } from './context/AuthContext'
-import { driverPreviewEnabled, previewDriver } from './pages/driver/driverPreview'
+import DriverApplications from './pages/admin/DriverApplications'
 import DriverApplicationPage from './pages/auth/DriverApplicationPage'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import PublicLayout from './layouts/PublicLayout'
@@ -80,12 +79,13 @@ export default function App(){
         <Route path="/admin/reservations" element={<AdminReservations/>}/>
         <Route path="/admin/live" element={<AdminLive/>}/>
         <Route path="/admin/analytics" element={<AdminAnalytics/>}/>
+        <Route path="/admin/driver-applications" element={<DriverApplications/>}/>
         <Route path="/admin/users" element={<UserManagement/>}/>
         <Route path="/admin/profile" element={<ProfilePage/>}/>
       </Route>
     </Route>
 
-    <Route element={driverPreviewEnabled ? <PreviewAuthProvider user={previewDriver}><RequireAuth role="DRIVER"/></PreviewAuthProvider> : <RequireAuth role="DRIVER"/>}>
+    <Route element={<RequireAuth role="DRIVER"/>}>
       <Route element={<DriverWorkspace/>}>
         <Route path="/driver" element={<Navigate to="/driver/trip" replace/>}/>
         <Route path="/driver/trip" element={<DriverTrip/>}/>
@@ -93,6 +93,7 @@ export default function App(){
         <Route path="/driver/scan" element={<DriverScan/>}/>
         <Route path="/driver/passengers" element={<DriverPassengers/>}/>
         <Route path="/driver/history" element={<DriverHistory/>}/>
+        <Route path="/driver/notifications" element={<StudentNotifications/>}/>
         <Route path="/driver/profile" element={<ProfilePage/>}/>
       </Route>
     </Route>

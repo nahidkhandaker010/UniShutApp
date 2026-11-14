@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from './Icon'
 
-export default function StudentProfileMenu({ user, onLogout }) {
+export default function StudentProfileMenu({ user, onLogout, profilePath = "/student/profile", children }) {
   const [open, setOpen] = useState(false)
   const root = useRef(null), trigger = useRef(null)
   const id = useId()
@@ -18,7 +18,8 @@ export default function StudentProfileMenu({ user, onLogout }) {
     <button type="button" ref={trigger} className="sd-avatar sd-profile-trigger" aria-label="Open profile options" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>{user.name?.slice(0,1).toUpperCase() || 'U'}</button>
     {open && <div className="sd-profile-dropdown" id={id}>
       <div className="sd-profile-details"><strong>{user.name}</strong><span>{user.email}</span></div>
-      <Link to="/student/profile" onClick={() => setOpen(false)}><Icon name="user" size={17}/> My profile</Link>
+      <Link to={profilePath} onClick={() => setOpen(false)}><Icon name="user" size={17}/> My profile</Link>
+      {children && <div onClick={() => setOpen(false)}>{children}</div>}
       <button type="button" className="sd-profile-logout" onClick={() => { setOpen(false); onLogout() }}><Icon name="logout" size={17}/> Log out</button>
     </div>}
   </div>

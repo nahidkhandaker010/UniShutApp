@@ -22,6 +22,16 @@ export default function DriverApplicationPage() {
     }
     const application = Object.fromEntries(['name', 'staffId', 'email', 'mobile', 'pin']
       .map(key => [key, String(fields.get(key)).trim()]))
+    const password = String(fields.get('password') || '')
+    if (!/^(?=.*[A-Z])(?=.*[0-9]).{8,}$/u.test(password) || new TextEncoder().encode(password).length > 72) {
+      setError('Use at least 8 characters, including an uppercase letter and a number, up to 72 UTF-8 bytes.')
+      return
+    }
+    if (password !== fields.get('confirmPassword')) {
+      setError('Passwords do not match.')
+      return
+    }
+    application.password = password
     application.agreed = fields.has('agreed')
     const body = new FormData()
     body.append('application', new Blob([JSON.stringify(application)], { type: 'application/json' }))
@@ -67,6 +77,13 @@ export default function DriverApplicationPage() {
             <strong>{photo?.name || 'Snap or upload photo of UIU ID Card'}</strong>
             <small>Clear front-side photo · JPG or PNG up to 2 MB</small>
           </span>
+        </label>
+        <label>Set Account Password <b>*</b>
+          <span className="driver-input"><Icon name="shield" size={17}/><input name="password" type="password" autoComplete="new-password" minLength={8} maxLength={72} placeholder="Create a password" aria-describedby="driver-password-help" required/></span>
+        </label>
+        <p className="driver-help" id="driver-password-help">Use at least 8 characters, with an uppercase letter and a number.</p>
+        <label>Confirm Password <b>*</b>
+          <span className="driver-input"><Icon name="shield" size={17}/><input name="confirmPassword" type="password" autoComplete="new-password" maxLength={72} placeholder="Re-enter your password" required/></span>
         </label>
         <label>Terminal Boarding PIN (4 Digits) <b>*</b>
           <span className="driver-input"><Icon name="shield" size={17}/><input name="pin" inputMode="numeric" type="password" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} placeholder="Enter 4 digits" required/></span>
