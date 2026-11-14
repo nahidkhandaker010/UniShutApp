@@ -1,4 +1,4 @@
-import { journeyApi } from './journeyApi';
+import { journeyApi, journeyRequest } from './journeyApi';
 import { storeAuth, clearAuth } from './authStorage';
 import { api as request } from "./api";
 
@@ -19,7 +19,7 @@ export const unishutApi = {
 
   async getDashboard(role, userId) {
     const [trips, buses, reservations, routes] = await Promise.all([
-      this.getTrips(), this.getBuses(), role==='STUDENT' ? this.getReservations(userId) : Promise.resolve([]), this.getRoutes(),
+      this.getTrips(), this.getBuses(), role === 'ADMIN' ? journeyRequest('/reservations') : role === 'STUDENT' ? this.getReservations(userId) : Promise.resolve([]), this.getRoutes(),
     ]);
     return { trips, buses, reservations, routes };
   },
@@ -98,12 +98,17 @@ export const unishutApi = {
     return response.json();
   },
 
-  async saveEntity() {
-    throw new Error("Admin CRUD API connection pending");
+  async saveEntity(type, entity) {
+    if (!['buses', 'routes', 'trips'].includes(type)) throw new Error('Unsupported record type.');
+    return journeyRequest('/' + type + (entity.id ? '/' + entity.id : ''), {
+      method: entity.id ? 'PUT' : 'POST',
+      body: JSON.stringify(entity),
+    });
   },
 
-  async deleteEntity() {
-    throw new Error("Admin delete API connection pending");
+  async deleteEntity(type, id) {
+    if (!['buses', 'routes', 'trips'].includes(type)) throw new Error('Unsupported record type.');
+    return journeyRequest('/' + type + '/' + id, { method: 'DELETE' });
   },
 
   resetDemo() { clearAuth(); },

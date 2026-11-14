@@ -60,6 +60,20 @@ public class JourneyService {
         }
         int position=1;for(Reservation r:waiting)if("WAITLISTED".equals(r.getStatus()))r.setQueuePosition(position++);
     }
+    public ReservationDTO offerNextSeat(Long tripId) {
+        Trip trip = lock(tripId);
+        bookable(trip);
+        Reservation next = entries(trip).stream()
+                .filter(r -> "WAITLISTED".equals(r.getStatus()))
+                .min(Comparator.comparing(Reservation::getIssuedAt).thenComparing(Reservation::getId))
+                .orElseThrow(() -> new BadRequestException("This trip has no waiting passengers."));
+        expire(trip);
+        if (!"OFFERED".equals(next.getStatus())) {
+            throw new BadRequestException("There is no available seat to offer.");
+        }
+        return serializer.toDTO(next);
+    }
+
     private void expire(Trip trip) {
         LocalDateTime now=LocalDateTime.now();
         for(Reservation r:entries(trip)) if(Set.of("HELD","OFFERED").contains(r.getStatus()) && r.getExpiresAt()!=null && !r.getExpiresAt().isAfter(now)) cancel(r);

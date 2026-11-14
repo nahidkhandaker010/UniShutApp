@@ -1,3 +1,4 @@
+import { readDemoUser } from '../../services/staffDemo'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import Icon from '../../components/Icon'
@@ -55,6 +56,10 @@ export default function DriverWorkspace() {
 
   function startGps() {
     if (!canBroadcast(trip) || watch.current !== null) return
+    if (readDemoUser()) {
+      setGps({ active: true, report: { timestamp: new Date().toISOString(), latitude: 23.80, longitude: 90.44, speedKmh: 24 }, accuracy: 8 })
+      return
+    }
     if (!navigator.geolocation) {
       stopGps('Location is unavailable in this browser.')
       return
@@ -94,6 +99,7 @@ export default function DriverWorkspace() {
       </div></header>
       <main className="sd-content dw-main">
         {error && <p className="dw-error" role="alert">{error} <button onClick={reload}>Retry</button></p>}
+        {readDemoUser() && <p className="dw-panel" role="status">Driver demo · sample data · read-only</p>}
         <Outlet/>
       </main>
       <nav className="sd-bottom-nav dw-nav" aria-label="Driver navigation">

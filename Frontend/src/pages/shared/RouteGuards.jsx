@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext'
 
 export function RequireAuth({ role }) {
   const {user}=useAuth(); const location=useLocation()
-  if(!user) return <Navigate to="/login" replace state={{from:location.pathname}}/>
+  if(!user) return <Navigate to={role ? "/login?role=" + role : "/login"} replace state={{from:location.pathname}}/>
   if(role && user.role!==role) return <Navigate to={`/${user.role.toLowerCase()}`} replace/>
   return <Outlet/>
 }

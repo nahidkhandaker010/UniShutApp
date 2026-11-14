@@ -1,10 +1,55 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import PageHeader from '../../components/PageHeader'
-import StatCard from '../../components/StatCard'
-import StatusBadge from '../../components/StatusBadge'
-import Icon from '../../components/Icon'
-import { api } from '../../services/unishutApi'
-import { formatDateTime } from '../../utils/format'
+import { bookingSearch, Metrics, OperationError, OperationTitle, Search, tripTime, useOperations } from './OperationsUI'
+import { BookingCard } from './AdminReservations'
 
-export default function AdminDashboard(){const [d,setD]=useState(null);useEffect(()=>{api.getDashboard('ADMIN').then(setD)},[]);const maps=useMemo(()=>d?{r:Object.fromEntries(d.routes.map(x=>[x.id,x])),b:Object.fromEntries(d.buses.map(x=>[x.id,x]))}:{},[d]);if(!d)return <div className="grid grid-4">{[1,2,3,4].map(x=><div className="surface card" key={x}><div className="skeleton"/></div>)}</div>;const active=d.buses.filter(b=>b.status==='ACTIVE').length;const waiting=d.reservations.filter(r=>r.status==='WAITLISTED').length;const upcoming=d.trips.filter(t=>t.status==='SCHEDULED');return <><PageHeader eyebrow="Admin workspace" title="Operations overview" description="Manage buses, routes, trips, reservations and live shuttle operations." actions={<Link className="btn btn-primary" to="/admin/trips"><Icon name="plus" size={17}/> Manage trips</Link>}/><div className="grid grid-4"><StatCard icon="bus" label="Active buses" value={`${active}/${d.buses.length}`}/><StatCard icon="route" label="Routes" value={d.routes.length}/><StatCard icon="clock" label="Scheduled trips" value={upcoming.length}/><StatCard icon="users" label="Waiting students" value={waiting}/></div><div className="grid grid-2" style={{marginTop:22,alignItems:'start'}}><section className="surface card"><div className="row-between"><h2 style={{margin:0}}>Upcoming operations</h2><Link className="btn btn-ghost" to="/admin/live">Live view</Link></div><div className="stack" style={{marginTop:18}}>{upcoming.slice(0,5).map(t=><div className="row-between" key={t.id}><div><strong>{maps.r[t.routeId]?.name}</strong><div className="muted small">{maps.b[t.busId]?.number} • {formatDateTime(t.startTime)}</div></div><StatusBadge value={t.status}/></div>)}</div></section><section className="surface card"><h2 style={{marginTop:0}}>Quick actions</h2><div className="grid grid-2">{[['/admin/buses','bus','Buses'],['/admin/routes','route','Routes'],['/admin/trips','clock','Trips'],['/admin/reservations','ticket','Reservations']].map(([to,icon,label])=><Link className="surface card card-hover" style={{boxShadow:'none'}} to={to} key={to}><div className="icon-box"><Icon name={icon}/></div><strong style={{display:'block',marginTop:10}}>{label}</strong><span className="muted small">Open management</span></Link>)}</div></section></div></>}
+export default function AdminDashboard() {
+  const { data, error, reload } = useOperations(true)
+  const [query, setQuery] = useState('')
+  const today = new Date().toDateString()
+  const shifts = (data?.trips || []).filter(row => new Date(row.startTime).toDateString() === today)
+    .sort((a,b) => new Date(a.startTime) - new Date(b.startTime))
+  return <>
+    <OperationTitle title="Live Dispatch" status={error ? 'Refresh interrupted' : 'Fleet operations'} time={data?.refreshedAt}/>
+    <OperationError error={error} retry={reload}/>
+    <div className="ao-actions"><Link className="ao-secondary" to="/admin/reservations">Passenger List →</Link></div>
+    {!data ? !error && <p role="status">Loading dispatch…</p> : <>
+      <Metrics items={[
+        ['Active buses', data.buses.filter(bus => bus.status === 'ACTIVE').length, 'bus'],
+        ['Routes', data.routes.length, 'route'],
+        ['Bookings', data.reservations.filter(row => row.status !== 'CANCELLED').length, 'ticket'],
+        ['Onboard', data.reservations.filter(row => row.status === 'BOARDED' && data.running.some(trip => trip.id === row.tripId)).length, 'users'],
+      ]}/>
+      <section className="ao-section">
+        <div className="ao-between"><h2>Bus Tracking</h2><small>{data.running.filter(trip => trip.status === 'IN_PROGRESS').length} moving</small></div>
+        {data.running.length === 0 && <p className="ao-empty">No trips are boarding or on the road.</p>}
+        {data.running.slice(0,4).map(trip => {
+          const gps = data.locations[trip.id]
+          const fresh = gps?.timestamp && Date.now() - new Date(gps.timestamp).getTime() < 120000
+          const capacity = data.buses.find(bus => bus.id === trip.busId)?.capacity
+          return <article className="ao-card" key={trip.id}><div className="ao-between"><strong>{trip.busNumber}</strong><small>{trip.reserved ?? 0}/{capacity ?? '—'} seats</small></div>
+            <p>{trip.routeName}</p>{capacity && <progress value={trip.reserved ?? 0} max={capacity} aria-label="Occupied seats"/>}
+            <div className="ao-between"><small>{fresh && gps.speedKmh != null ? Math.round(gps.speedKmh) + ' km/h' : gps?.timestamp ? 'GPS updated ' + tripTime(gps.timestamp) : 'Waiting for GPS'}</small>
+              <Link className="ao-link" to={'/admin/live?trip=' + trip.id}>Track →</Link></div>
+          </article>
+        })}
+        <Link className="ao-secondary ao-wide" to="/admin/live">View Live Buses</Link>
+      </section>
+      <section className="ao-section">
+        <div className="ao-between"><h2>Today’s Shifts</h2><Link className="ao-link" to="/admin/trips">View All</Link></div>
+        {!shifts.length && <p className="ao-empty">No shifts scheduled today.</p>}
+        {shifts.slice(0,5).map(trip => <article key={trip.id} className="ao-card ao-between">
+          <div><strong>{trip.busNumber} · {tripTime(trip.startTime)}</strong><small>{trip.routeName} · {data.buses.find(bus => bus.id === trip.busId)?.driverName || 'Unassigned'}</small></div>
+          <span className="ao-tag neutral">{trip.status.replaceAll('_', ' ')}</span>
+        </article>)}
+      </section>
+      <section className="ao-section">
+        <div className="ao-between"><h2>Reservations</h2><Link className="ao-link" to="/admin/reservations">View All</Link></div>
+        <Search value={query} onChange={setQuery} placeholder="Search student, name or route…"/>
+        {data.reservations.filter(row => bookingSearch(row,query)).sort((a,b) => new Date(b.issuedAt) - new Date(a.issuedAt)).slice(0,4)
+          .map(row => <BookingCard key={row.id} row={row} trip={data.trips.find(trip => trip.id === row.tripId)}/>)}
+        {!data.reservations.some(row => bookingSearch(row,query)) && <p className="ao-empty">No matching reservations.</p>}
+      </section>
+    </>}
+  </>
+}

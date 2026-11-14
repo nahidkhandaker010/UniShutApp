@@ -32,6 +32,12 @@ public class ReservationController {
     public ReservationDTO byUserTrip(@PathVariable Long userId,@PathVariable Long tripId,Authentication a){ownUser(userId,a);return reservations.getUserTripReservation(userId,tripId);}
     @DeleteMapping("/{id}") @PreAuthorize("hasAnyRole('ADMIN','DRIVER','STUDENT')")
     public ReservationDTO cancel(@PathVariable Long id,Authentication a){return student(a)?journeys.leave(id,a.getName()):journeys.staffCancel(id,a.getName());}
+    @PostMapping("/trip/{tripId}/offer-next")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ReservationDTO offerNext(@PathVariable Long tripId) {
+        return journeys.offerNextSeat(tripId);
+    }
+
     @PostMapping("/board/{qr}") @PreAuthorize("hasAnyRole('ADMIN','DRIVER')")
     public ReservationDTO board(@PathVariable String qr,Authentication a){return journeys.legacyPunch(qr,a.getName());}
 }

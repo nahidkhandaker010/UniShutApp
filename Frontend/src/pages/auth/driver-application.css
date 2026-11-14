@@ -50,3 +50,6 @@
 .driver-upload-prompt { background: #f4f0fc; border-color: #e8e0f4; }
 .driver-submit { background: var(--auth-accent); }
 .driver-tag, .driver-camera { background: #ffede2; }
+.driver-form .driver-submit { margin-top: 20px; }
+.admin-account-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.admin-account-fields legend { color: #623a27; font-size: .82rem; font-weight: 700; }

@@ -1,7 +1,27 @@
-import { useEffect, useMemo, useState } from 'react'
-import PageHeader from '../../components/PageHeader'
-import StatusBadge from '../../components/StatusBadge'
-import Icon from '../../components/Icon'
+import { useSearchParams } from 'react-router-dom'
+import useJourneyLoad from '../../hooks/useJourneyLoad'
 import { api } from '../../services/unishutApi'
+import { OperationError, OperationTitle, tripTime, useOperations } from './OperationsUI'
 
-export default function AdminLive(){const [d,setD]=useState(null);const [selected,setSelected]=useState('');useEffect(()=>{api.getDashboard('ADMIN').then(x=>{setD(x);setSelected(x.trips[0]?.id||'')})},[]);const maps=useMemo(()=>d?{r:Object.fromEntries(d.routes.map(x=>[x.id,x])),b:Object.fromEntries(d.buses.map(x=>[x.id,x]))}:{},[d]);if(!d)return <div className="surface card"><div className="skeleton"/></div>;const t=d.trips.find(x=>x.id===selected);return <><PageHeader eyebrow="Real-time operations" title="Live fleet monitoring" description="Select a trip to inspect its current simulated coordinate, ETA and occupancy."/><div className="surface card"><label className="label" style={{maxWidth:520}}>Trip<select className="select" value={selected} onChange={e=>setSelected(e.target.value)}>{d.trips.map(x=><option key={x.id} value={x.id}>{maps.r[x.routeId]?.name} • {maps.b[x.busId]?.number}</option>)}</select></label></div>{t&&<div className="tracking-grid" style={{marginTop:20}}><div className="surface live-map"><div className="map-road road-a"/><div className="map-road road-b"/><div className="map-road road-c"/><div className="map-bus"><Icon name="bus" size={22}/></div></div><div className="surface card stack"><div className="row-between"><h3 style={{margin:0}}>{maps.r[t.routeId]?.name}</h3><StatusBadge value={t.status}/></div><div className="row"><div className="icon-box"><Icon name="bus"/></div><div><span className="muted small">Vehicle</span><strong style={{display:'block'}}>{maps.b[t.busId]?.number}</strong></div></div><div className="row"><div className="icon-box"><Icon name="clock"/></div><div><span className="muted small">ETA</span><strong style={{display:'block'}}>{t.etaMin} min</strong></div></div><div className="row"><div className="icon-box"><Icon name="users"/></div><div><span className="muted small">Occupancy</span><strong style={{display:'block'}}>{t.reserved}/{maps.b[t.busId]?.capacity}</strong></div></div><div className="notice"><strong>Live backend hook</strong><div className="muted small">Subscribe to the WebSocket trip channel here and replace the local coordinate state when Spring Boot is connected.</div></div></div></div>}</>}
+export default function AdminLive() {
+  const [params,setParams] = useSearchParams()
+  const { data,error,reload } = useOperations()
+  const trip = data?.trips.find(item => String(item.id) === params.get('trip')) || data?.running[0] || data?.trips[0]
+  const gps = useJourneyLoad(() => trip ? api.getTripLocation(trip.id) : Promise.resolve(null), [trip?.id])
+  const location = gps.data
+  return <>
+    <OperationTitle title="Live Fleet" status={error || gps.error ? 'Refresh interrupted' : 'Shuttle tracking'} time={data?.refreshedAt}/>
+    <OperationError error={error || gps.error} retry={error ? reload : gps.reload}/>
+    {trip ? <>
+      <label className="ao-date">Trip <select value={trip.id} onChange={event => setParams({ trip: event.target.value })}>
+        {data.trips.map(item => <option key={item.id} value={item.id}>{item.busNumber} · {item.routeName}</option>)}
+      </select></label>
+      <article className="ao-card"><h2>{trip.origin} → {trip.destination}</h2>
+        <p>{trip.busNumber} · {trip.status.replaceAll('_', ' ')} · {tripTime(trip.startTime)}</p>
+        {location ? <><p>{location.latitude}, {location.longitude}</p>
+          <p className="ao-muted">Last reported {tripTime(location.timestamp)}{location.speedKmh != null && ' · ' + Math.round(location.speedKmh) + ' km/h'}</p>
+          <a className="ao-link" target="_blank" rel="noreferrer" href={'https://www.openstreetmap.org/?mlat=' + encodeURIComponent(location.latitude) + '&mlon=' + encodeURIComponent(location.longitude)}>Open location on map ↗</a></> : <p className="ao-muted">No GPS reading available for this trip.</p>}
+      </article>
+    </> : <p className="ao-empty">{data ? 'No trips available.' : 'Loading fleet…'}</p>}
+  </>
+}

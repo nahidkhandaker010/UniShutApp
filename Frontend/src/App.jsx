@@ -1,3 +1,8 @@
+import { demoEnabled } from './services/staffDemo'
+import AdminRegistrationAccess from './pages/auth/AdminRegistrationAccess'
+import AdminRegistration from './pages/admin/AdminRegistration'
+import AdminWorkspace, { AdminSettings } from './pages/admin/AdminWorkspace'
+import FleetOperations from './pages/admin/FleetOperations'
 import DriverApplications from './pages/admin/DriverApplications'
 import DriverApplicationPage from './pages/auth/DriverApplicationPage'
 import { Navigate, Route, Routes } from 'react-router-dom'
@@ -41,10 +46,11 @@ export default function App(){
     <Routes>
     <Route element={<PublicLayout/>}>
       <Route path="/" element={<LandingPage/>}/>
+      <Route path="/register/admin" element={demoEnabled ? <Navigate to="/login?role=ADMIN" replace/> : <AdminRegistrationAccess/>}/>
       <Route element={<GuestOnly/>}>
         <Route path="/login" element={<LoginPage/>}/>
         <Route path="/register" element={<RegisterPage/>}/>
-        <Route path="/register/driver" element={<DriverApplicationPage/>}/>
+        <Route path="/register/driver" element={demoEnabled ? <Navigate to="/login?role=DRIVER" replace/> : <DriverApplicationPage/>}/>
       </Route>
     </Route>
 
@@ -71,16 +77,19 @@ export default function App(){
     </Route>
 
     <Route element={<RequireAuth role="ADMIN"/>}>
-      <Route element={<AppLayout/>}>
+      <Route path="/admin/register" element={demoEnabled ? <Navigate to="/admin" replace/> : <AdminRegistration/>}/>
+      <Route element={<AdminWorkspace/>}>
         <Route path="/admin" element={<AdminDashboard/>}/>
-        <Route path="/admin/buses" element={<ManagementPage type="buses"/>}/>
-        <Route path="/admin/routes" element={<ManagementPage type="routes"/>}/>
+        <Route path="/admin/buses" element={<FleetOperations kind="buses"/>}/>
+        <Route path="/admin/routes" element={<FleetOperations kind="routes"/>}/>
         <Route path="/admin/trips" element={<ManagementPage type="trips"/>}/>
         <Route path="/admin/reservations" element={<AdminReservations/>}/>
         <Route path="/admin/live" element={<AdminLive/>}/>
         <Route path="/admin/analytics" element={<AdminAnalytics/>}/>
         <Route path="/admin/driver-applications" element={<DriverApplications/>}/>
         <Route path="/admin/users" element={<UserManagement/>}/>
+        <Route path="/admin/settings" element={<AdminSettings/>}/>
+        <Route path="/admin/notifications" element={<StudentNotifications/>}/>
         <Route path="/admin/profile" element={<ProfilePage/>}/>
       </Route>
     </Route>

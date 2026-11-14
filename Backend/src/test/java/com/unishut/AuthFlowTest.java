@@ -108,4 +108,23 @@ class AuthFlowTest {
         mvc.perform(post(endpoint + "/" + id + "/approve").header("Authorization", auth))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test void onlyExistingAdminCanRegisterAnotherAdmin() throws Exception {
+        String endpoint = "/admin/accounts";
+        String email = "new-admin@example.com";
+        String password = "TestAdmin123!";
+        byte[] request = mapper.writeValueAsBytes(Map.of("name", "Test Admin", "email", email, "password", password));
+        mvc.perform(post(endpoint).contentType("application/json").content(request)).andExpect(status().isForbidden());
+        String result = mvc.perform(post("/auth/login").contentType("application/json").content(mapper.writeValueAsBytes(Map.of(
+                "email", "admin@unishut.com", "password", "Admin1234", "role", "ADMIN"))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String auth = "Bearer " + mapper.readTree(result).get("token").asText();
+        mvc.perform(post(endpoint).header("Authorization", auth).contentType("application/json").content(request))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.role").value("ADMIN")).andExpect(jsonPath("$.password").doesNotExist());
+        mvc.perform(post(endpoint).header("Authorization", auth).contentType("application/json").content(request))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/auth/login").contentType("application/json").content(mapper.writeValueAsBytes(Map.of(
+                "email", email, "password", password, "role", "ADMIN"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.user.role").value("ADMIN"));
+    }
 }
