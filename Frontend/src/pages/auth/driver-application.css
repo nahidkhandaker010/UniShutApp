@@ -1,0 +1,42 @@
+.driver-application .uiu-auth {
+  --auth-accent: #cb2608;
+  background: #fff;
+  color: #161616;
+}
+.driver-application .uiu-auth-page {
+  max-width: 420px;
+  background: #fff;
+  border: 0;
+  box-shadow: none;
+}
+.driver-form { padding: 24px clamp(0px, 3vw, 20px) 12px; }
+.driver-form h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 26px;
+  font-size: 1.2rem;
+  letter-spacing: -.04em;
+  text-transform: uppercase;
+}
+.driver-form h1 span { width: 13px; height: 13px; border-radius: 50%; background: var(--auth-accent); flex-shrink: 0; }
+.driver-form label { position: relative; display: block; font-size: .82rem; font-weight: 700; margin-top: 16px; }
+.driver-form label b, .driver-form a { color: #af250b; }
+.driver-tag { float: right; padding: 2px 7px; background: #ffede9; border-radius: 10px; font-size: .65rem; }
+.driver-input { display: flex; align-items: center; gap: 8px; min-height: 43px; padding: 0 9px; margin-top: 6px; border: 1px solid #efeeec; border-radius: 8px; }
+.driver-input:focus-within { border-color: var(--auth-accent); }
+.driver-input svg { flex-shrink: 0; }
+.driver-input input { min-width: 0; width: 100%; padding: 9px 0; outline: 0; border: 0; background: transparent; color: inherit; font-weight: 400; }
+.driver-help { margin: 5px 0; font-size: .75rem; color: #595452; }
+.driver-upload > span:first-child { display: flex; align-items: center; gap: 7px; }
+.driver-upload > span:first-child svg { color: var(--auth-accent); }
+.driver-upload input { position: absolute; opacity: 0; inset: 24px 0 0; width: 100%; cursor: pointer; }
+.driver-upload:focus-within .driver-upload-prompt { outline: 2px solid var(--auth-accent); }
+.driver-upload-prompt { display: grid; justify-items: center; text-align: center; gap: 5px; margin-top: 10px; padding: 16px 8px; background: #fcf9f8; border: 1px dashed #eadad6; border-radius: 10px; overflow-wrap: anywhere; }
+.driver-upload-prompt small, .driver-agreement small { display: block; font-weight: 400; color: #595452; }
+.driver-camera { display: grid; place-items: center; background: #ffede9; color: var(--auth-accent); width: 40px; height: 40px; border-radius: 50%; margin-bottom: 3px; }
+.driver-form .driver-agreement { display: flex; gap: 9px; align-items: flex-start; margin: 26px 0 17px; font-weight: 500; }
+.driver-submit { background: #c52608; color: #fff; border: 0; border-radius: 7px; min-height: 44px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; }
+.driver-submit:disabled { opacity: .65; }
+.driver-signin { text-align: center; font-size: .82rem; margin-top: 16px; }
+.driver-signin a { font-weight: 700; }

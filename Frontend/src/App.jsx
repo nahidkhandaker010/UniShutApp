@@ -1,3 +1,6 @@
+import { PreviewAuthProvider } from './context/AuthContext'
+import { driverPreviewEnabled, previewDriver } from './pages/driver/driverPreview'
+import DriverApplicationPage from './pages/auth/DriverApplicationPage'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import PublicLayout from './layouts/PublicLayout'
 import AppLayout from './layouts/AppLayout'
@@ -20,9 +23,11 @@ import AdminReservations from './pages/admin/AdminReservations'
 import AdminLive from './pages/admin/AdminLive'
 import AdminAnalytics from './pages/admin/AdminAnalytics'
 import UserManagement from './pages/admin/UserManagement'
-import DriverDashboard from './pages/driver/DriverDashboard'
+import DriverWorkspace from './pages/driver/DriverWorkspace'
+import DriverGps from './pages/driver/DriverGps'
+import DriverScan from './pages/driver/DriverScan'
+import DriverPassengers from './pages/driver/DriverPassengers'
 import DriverTrip from './pages/driver/DriverTrip'
-import GpsSimulator from './pages/driver/GpsSimulator'
 import DriverHistory from './pages/driver/DriverHistory'
 import StudentNotifications from './pages/student/StudentNotifications'
 import StudentExtras from './pages/student/StudentExtras'
@@ -40,6 +45,7 @@ export default function App(){
       <Route element={<GuestOnly/>}>
         <Route path="/login" element={<LoginPage/>}/>
         <Route path="/register" element={<RegisterPage/>}/>
+        <Route path="/register/driver" element={<DriverApplicationPage/>}/>
       </Route>
     </Route>
 
@@ -79,11 +85,13 @@ export default function App(){
       </Route>
     </Route>
 
-    <Route element={<RequireAuth role="DRIVER"/>}>
-      <Route element={<AppLayout/>}>
-        <Route path="/driver" element={<DriverDashboard/>}/>
+    <Route element={driverPreviewEnabled ? <PreviewAuthProvider user={previewDriver}><RequireAuth role="DRIVER"/></PreviewAuthProvider> : <RequireAuth role="DRIVER"/>}>
+      <Route element={<DriverWorkspace/>}>
+        <Route path="/driver" element={<Navigate to="/driver/trip" replace/>}/>
         <Route path="/driver/trip" element={<DriverTrip/>}/>
-        <Route path="/driver/tracking" element={<GpsSimulator/>}/>
+        <Route path="/driver/tracking" element={<DriverGps/>}/>
+        <Route path="/driver/scan" element={<DriverScan/>}/>
+        <Route path="/driver/passengers" element={<DriverPassengers/>}/>
         <Route path="/driver/history" element={<DriverHistory/>}/>
         <Route path="/driver/profile" element={<ProfilePage/>}/>
       </Route>

@@ -1,20 +1,64 @@
-import { useEffect,useRef,useState } from 'react'
-import { useAuth } from '../../context/AuthContext'
-import { api } from '../../services/unishutApi'
-import { journeyApi,journeyTime } from '../../services/journeyApi'
-import useJourneyLoad from '../../hooks/useJourneyLoad'
-import IdPunchPanel from '../../components/IdPunchPanel'
-import PageHeader from '../../components/PageHeader'
-export default function DriverTrip(){
- const {user}=useAuth(),[selected,setSelected]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[gps,setGps]=useState(false),[passengers,setPassengers]=useState(null)
- const watch=useRef(null)
- const {data,error:loadError,reload}=useJourneyLoad(()=>api.getDashboard('DRIVER',user.id),[user.id],10000,true)
- const assigned=data?.buses.filter(b=>b.driverId===user.id)||[]
- const trips=data?.trips.filter(t=>assigned.some(b=>b.id===t.busId)&&!['COMPLETED','CANCELLED'].includes(t.status))||[]
- const trip=trips.find(t=>String(t.id)===selected)||trips[0]
- const tripId=trip?.id
- useEffect(()=>{setGps(false);return()=>{if(watch.current!==null)navigator.geolocation.clearWatch(watch.current);watch.current=null}},[tripId])
- async function state(status){setBusy(true);setError('');try{await journeyApi.state(tripId,status);reload()}catch(e){setError(e.message)}finally{setBusy(false)}}
- function toggleGps(enabled){setError('');if(!enabled){if(watch.current!==null)navigator.geolocation.clearWatch(watch.current);watch.current=null;setGps(false);return}if(!navigator.geolocation){setError('Browser location services are unavailable.');return}setGps(true);watch.current=navigator.geolocation.watchPosition(pos=>journeyApi.gps(tripId,pos.coords.latitude,pos.coords.longitude,pos.coords.speed==null?null:pos.coords.speed*3.6).catch(e=>{toggleGps(false);setError(e.message)}),()=>{toggleGps(false);setError('Location permission was denied or GPS is unavailable.')},{enableHighAccuracy:true,maximumAge:10000,timeout:20000})}
- return <><PageHeader title="Assigned Trip & ID Boarding" description="Operate only your assigned shuttle. Confirm physical ID cards at boarding."/>{(error||loadError)&&<div className="notice danger" role="alert">{error||loadError}</div>}{!data&&!loadError?<p>Loading assignment…</p>:!trip?<div className="notice">No active trip assigned. Ask the administrator to assign a driver and schedule a trip.</div>:<><section className="surface card stack"><label className="label">Assigned trip<select className="select" value={trip.id} onChange={e=>{toggleGps(false);setPassengers(null);setSelected(e.target.value)}}>{trips.map(t=><option key={t.id} value={t.id}>{t.busNumber} · {t.routeName}</option>)}</select></label><button className="btn btn-ghost" onClick={async()=>{try{setPassengers(await journeyApi.passengers(tripId))}catch(e){setError(e.message)}}}>View consenting rider locations</button>{passengers&&<div className="notice"><strong>{passengers.length} fresh rider location(s)</strong>{passengers.map(p=><p key={p.reservationId}>Reservation #{p.reservationId}: {Number(p.latitude).toFixed(5)}, {Number(p.longitude).toFixed(5)} · {journeyTime(p.timestamp)}</p>)}</div>}<h2>{trip.origin} → {trip.destination}</h2><p>{journeyTime(trip.startTime)} · {trip.status.replaceAll('_',' ')}</p><div className="row">{trip.status==='SCHEDULED'&&<button className="btn btn-primary" disabled={busy} onClick={()=>state('BOARDING')}>Open Boarding</button>}{trip.status==='BOARDING'&&<button className="btn btn-primary" disabled={busy} onClick={()=>state('IN_PROGRESS')}>Start Trip</button>}{trip.status==='IN_PROGRESS'&&<button className="btn btn-primary" disabled={busy} onClick={()=>{if(window.confirm('Mark this trip completed?')){toggleGps(false);state('COMPLETED')}}}>Complete Trip</button>}</div>{['BOARDING','IN_PROGRESS'].includes(trip.status)&&<label className="row"><input type="checkbox" checked={gps} onChange={e=>toggleGps(e.target.checked)}/> Share driver GPS with this shuttle’s passengers while this page is open</label>}</section>{['BOARDING','IN_PROGRESS'].includes(trip.status)&&<IdPunchPanel tripId={trip.id} onPunched={reload}/>}</>}</>
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import Icon from '../../components/Icon'
+import { journeyApi, journeyTime } from '../../services/journeyApi'
+import { useDriver } from './DriverWorkspace'
+
+const actions = { SCHEDULED: ['Open Boarding', 'BOARDING'], BOARDING: ['Start Trip', 'IN_PROGRESS'], IN_PROGRESS: ['Complete & End Trip', 'COMPLETED'] }
+const statuses = { SCHEDULED: 'Scheduled', BOARDING: 'Boarding Open', IN_PROGRESS: 'In Progress', COMPLETED: 'Completed' }
+
+export default function DriverTrip() {
+  const { data, trip, trips, bus, route, setSelected, gps, stopGps, reload, preview } = useDriver()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function update(status) {
+    if (status === 'COMPLETED' && !window.confirm('Mark this trip completed?')) return
+    setBusy(true)
+    setError('')
+    try {
+      if (preview) preview.setStatus(status)
+      else await journeyApi.state(trip.id, status)
+      if (status === 'COMPLETED') stopGps()
+      reload()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const next = actions[trip?.status]
+  const report = gps.report
+  return <section className="dw-screen">
+    <h1>Trip Control</h1>
+    {!data ? <p className="dw-center">Loading assignment…</p> : !trip ? <p className="dw-panel">No active trip assigned. Ask the administrator to assign a shuttle and schedule.</p> : <>
+      {trips.length > 1 && <label className="dw-select">Assigned trip<select value={trip.id} onChange={event => setSelected(event.target.value)}>
+        {trips.map(item => <option key={item.id} value={item.id}>{item.busNumber} · {journeyTime(item.startTime)}</option>)}
+      </select></label>}
+      <div className="dw-panel">
+        <div className="dw-line"><strong><Icon name="bus" size={19}/> {bus?.number || trip.busNumber}</strong><span className="dw-pill">Assigned</span></div>
+        <h2>{trip.origin} → {trip.destination}</h2>
+        <p className="dw-muted">Scheduled departure · {journeyTime(trip.startTime)}</p>
+      </div>
+      <div className="dw-panel">
+        <span className="dw-label">Current status</span>
+        <h2 className="dw-accent">{statuses[trip.status]}</h2>
+        <div className="dw-line"><span>{report?.speedKmh == null ? 'Speed unavailable' : `${Math.round(report.speedKmh)} km/h`}</span>
+          <Link to="/driver/tracking">{gps.active && report ? 'GPS reporting' : 'Open GPS Service'}</Link></div>
+      </div>
+      <dl className="dw-metrics">
+        <div><dt>Seats taken</dt><dd>{trip.reserved ?? 0}/{bus?.capacity ?? '—'}</dd></div>
+        <div><dt>ETA</dt><dd>{trip.etaMin == null ? '—' : `${trip.etaMin} min`}</dd></div>
+        <div><dt>Waitlisted</dt><dd>{trip.waitlisted ?? 0}</dd></div>
+      </dl>
+      <div className="dw-panel">
+        <h3>Route stops</h3>
+        <ol className="dw-stops">{(route?.stops?.length ? route.stops : [trip.origin, trip.destination]).map((stop,index) => <li key={index}>{stop}</li>)}</ol>
+        {report && <p className="dw-muted">
+          Latest GPS · {report.latitude?.toFixed(5)}, {report.longitude?.toFixed(5)}
+        </p>}
+      </div>
+      {error && <p className="dw-error" role="alert">{error}</p>}
+      {next && <button className={`dw-action ${next[1] === 'COMPLETED' ? 'dw-dark-action' : ''}`} disabled={busy} onClick={() => update(next[1])}>{busy ? 'Updating…' : next[0]}</button>}
+    </>}
+  </section>
 }

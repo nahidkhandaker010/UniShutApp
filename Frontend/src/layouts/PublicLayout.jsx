@@ -9,7 +9,7 @@ export default function PublicLayout() {
   const [open,setOpen]=useState(false); const {user}=useAuth()
   const location=useLocation()
   const dash=user?`/${user.role.toLowerCase()}`:'/login'
-  if (["/", "/login", "/register"].includes(location.pathname)) return <Outlet/>
+  if (["/", "/login", "/register", "/register/driver"].includes(location.pathname)) return <Outlet/>
   return <>
     <header className="public-nav"><div className="container nav-inner"><Logo/>
       <nav className="nav-links" aria-label="Primary"><a href="/#features">Features</a><a href="/#workflow">How it works</a><a href="/#roles">Roles</a><a href="/#about">About</a></nav>

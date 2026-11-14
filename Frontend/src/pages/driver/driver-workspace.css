@@ -1,0 +1,77 @@
+.driver-workspace {
+  --dw-red: #c92508;
+  --dw-text: #19181b;
+  --dw-muted: #635e60;
+  --dw-paper: #fff;
+  --dw-soft: #f8f6f5;
+  --dw-border: #eee8e6;
+  --dw-tint: #ffe9e5;
+  min-height: 100vh;
+  color: var(--dw-text);
+  background: var(--dw-paper);
+}
+.dw-header, .dw-main, .dw-nav { width: min(100%, 560px); margin-inline: auto; }
+.dw-header { display: flex; align-items: center; justify-content: space-between; padding: 17px 24px; border-bottom: 1px solid var(--dw-border); }
+.dw-header small, .dw-passengers small { display: block; color: var(--dw-muted); font-size: .76rem; }
+.dw-account { position: relative; }
+.dw-account summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 40px; height: 40px; color: white; background: var(--dw-red); border-radius: 50%; }
+.dw-account summary::-webkit-details-marker { display: none; }
+.dw-account > div { position: absolute; right: 0; top: 48px; width: 160px; z-index: 10; background: var(--dw-paper); border: 1px solid var(--dw-border); border-radius: 12px; padding: 8px; box-shadow: 0 8px 20px #0001; }
+.dw-account a, .dw-account button { display: block; padding: 9px; width: 100%; text-align: left; }
+.dw-main { padding: 20px 24px 98px; }
+.dw-screen h1 { margin: 0 0 16px; text-align: center; font-size: 1.4rem; letter-spacing: -.03em; }
+.dw-screen h2 { font-size: 1.15rem; margin: 8px 0; }
+.dw-screen h3 { font-size: .96rem; margin: 0 0 8px; }
+.dw-screen p { margin-top: 6px; }
+.dw-muted { color: var(--dw-muted); font-size: .83rem; }
+.dw-center { text-align: center; }
+.dw-gps-hero { text-align: center; padding: 24px 0; }
+.dw-gps-hero p { max-width: 34ch; margin: 0 auto 16px; color: var(--dw-muted); font-size: .86rem; }
+.dw-gps-marker { width: 76px; height: 76px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--dw-tint); border: 6px solid var(--dw-soft); color: var(--dw-red); }
+.dw-gps-marker.active { background: var(--dw-red); color: white; border-color: var(--dw-tint); }
+.dw-switch { border: 0; border-radius: 99px; width: 52px; height: 30px; background: #686064; padding: 4px; display: flex; margin: 0 auto 7px; }
+.dw-switch[aria-checked=true] { background: var(--dw-red); justify-content: end; }
+.dw-switch span { height: 22px; width: 22px; border-radius: 50%; background: white; }
+.dw-label { display: block; font-size: .71rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.dw-accent, .dw-panel h3, .dw-line a { color: var(--dw-red); }
+.dw-panel { background: var(--dw-soft); border: 1px solid var(--dw-border); border-radius: 15px; padding: 16px; margin: 0 0 14px; }
+.dw-panel p:last-child { margin-bottom: 0; }
+.dw-rows { margin: 0; }
+.dw-rows > div, .dw-line { display: flex; justify-content: space-between; align-items: center; gap: 9px; }
+.dw-rows > div { padding-top: 11px; }
+.dw-rows dd { margin: 0; font-weight: 650; text-align: right; }
+.dw-line strong, .dw-search, .dw-exports button { display: flex; align-items: center; gap: 8px; }
+.dw-line { font-size: .84rem; }
+.dw-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 16px 0; padding: 12px 0; text-align: center; }
+.dw-metrics dt { color: var(--dw-muted); font-size: .72rem; }
+.dw-metrics dd { margin: 5px 0 0; font-size: 1.05rem; font-weight: 750; }
+.dw-action { border: 0; border-radius: 99px; min-height: 44px; width: 100%; display: grid; place-items: center; padding: 9px 14px; font-weight: 750; color: #fff; background: var(--dw-red); }
+.dw-dark-action { background: #15141a; }
+.driver-workspace button { font: inherit; cursor: pointer; }
+.driver-workspace button:disabled { cursor: default; opacity: .65; }
+.dw-account button, .dw-exports button { background: transparent; border: 0; color: inherit; cursor: pointer; }
+.dw-error { padding: 11px; background: var(--dw-tint); border-radius: 8px; color: var(--dw-text); }
+.dw-select { display: grid; gap: 5px; margin-bottom: 12px; }
+.dw-select select, .dw-search input { min-width: 0; width: 100%; color: inherit; background: var(--dw-paper); padding: 9px; border: 1px solid var(--dw-border); border-radius: 9px; }
+.dw-stops { padding-left: 24px; }
+.dw-stops li { padding: 4px; }
+.dw-filters { display: flex; flex-wrap: wrap; gap: 7px; margin: 16px 0; }
+.dw-filters button { background: var(--dw-soft); color: inherit; border: 0; border-radius: 99px; padding: 8px 11px; cursor: pointer; font-size: .78rem; }
+.dw-filters button[aria-pressed=true] { color: white; background: var(--dw-red); }
+.dw-passengers { padding: 0; margin: 0; list-style: none; }
+.dw-passengers li { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--dw-border); overflow-wrap: anywhere; }
+.dw-seat { min-width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--dw-red); color: white; font-weight: 700; }
+.dw-pill { padding: 4px 8px; border-radius: 99px; background: var(--dw-tint); color: var(--dw-text); font-size: .72rem; text-transform: capitalize; }
+.dw-pill.boarded { background: #e9f9ef; color: #14442a; }
+.dw-exports { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px; }
+.dw-nav { position: fixed; z-index: 20; bottom: 0; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(4,1fr); background: var(--dw-paper); border-top: 1px solid var(--dw-border); padding-bottom: env(safe-area-inset-bottom); }
+.dw-nav a { min-height: 55px; display: grid; place-content: center; justify-items: center; gap: 3px; font-size: .76rem; color: var(--dw-text); }
+.dw-nav .active { color: var(--dw-red); font-weight: 750; }
+:root[data-theme=dark] .driver-workspace { --dw-paper:#1d1a1b; --dw-soft:#292425; --dw-text:#fff9f6; --dw-muted:#d1c3bf; --dw-border:#423737; --dw-tint:#57302b; --dw-red:#ff8e76; }
+:root[data-theme=dark] .dw-action, :root[data-theme=dark] .dw-seat, :root[data-theme=dark] .dw-account summary, :root[data-theme=dark] .dw-filters button[aria-pressed=true], :root[data-theme=dark] .dw-gps-marker.active { background:#ae2d15; }
+:root[data-theme=dark] .dw-dark-action { background:#121013; }
+@media print {
+  .dw-header, .dw-nav, .dw-exports, .dw-search, .dw-filters { display:none; }
+  .dw-main { width:100%; padding:0; }
+  .dw-passengers li { break-inside:avoid; }
+}

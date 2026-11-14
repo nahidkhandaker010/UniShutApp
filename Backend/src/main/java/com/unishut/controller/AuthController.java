@@ -57,6 +57,11 @@ public class AuthController {
     public ResponseEntity<AuthResponse> registerWithId(
             @Valid @RequestPart("registration") RegisterRequest request,
             @RequestPart("idCard") MultipartFile idCard) throws IOException {
+        request.setIdCard(readIdCard(idCard));
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
+    }
+
+    static byte[] readIdCard(MultipartFile idCard) throws IOException {
         if (idCard.isEmpty() || idCard.getSize() > 2 * 1024 * 1024) {
             throw new BadRequestException("Upload a JPG or PNG image up to 2 MB");
         }
@@ -77,8 +82,7 @@ public class AuthController {
                 if (reader.read(0) == null) throw new BadRequestException("Invalid ID image");
             } finally { reader.dispose(); }
         } catch (IOException error) { throw new BadRequestException("Upload a readable JPG or PNG image"); }
-        request.setIdCard(bytes);
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
+        return bytes;
     }
 
     /**
