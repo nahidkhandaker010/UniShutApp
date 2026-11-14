@@ -22,19 +22,6 @@ const shortcuts = [
 ]
 const time = value => value ? new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—'
 
-function ShuttleIllustration() {
-  return <div className="overview-art" aria-hidden="true">
-    <div className="overview-orbit"><i/><i/></div>
-    <div className="overview-shuttle">
-      <div className="overview-windows"><i/><i/><i/><i/></div>
-      <span className="overview-bus-label">uniShut</span>
-      <div className="overview-stripe"/>
-      <div className="overview-wheel overview-wheel-front"/>
-      <div className="overview-wheel overview-wheel-back"/>
-    </div>
-  </div>
-}
-
 export default function StudentDashboard() {
   const { user } = useAuth()
   const [data, setData] = useState(null)
@@ -98,7 +85,7 @@ export default function StudentDashboard() {
         <p>Find your next campus ride and keep your boarding pass close.</p>
         <Link className="overview-primary" to="/student/trips">Find a ride <Icon name="arrowRight" size={18}/></Link>
       </div>
-      <ShuttleIllustration/>
+
     </section>
 
     {error && <div className="sd-error" role="alert">
