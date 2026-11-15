@@ -3,6 +3,9 @@ package com.unishut.controller;
 import com.unishut.exception.BadRequestException;
 import com.unishut.exception.ResourceNotFoundException;
 import com.unishut.model.DriverApplication;
+import com.unishut.model.AdminActivity;
+import com.unishut.repository.AdminActivityRepository;
+import org.springframework.security.core.Authentication;
 import com.unishut.repository.DriverApplicationRepository;
 import com.unishut.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -20,11 +23,13 @@ public class DriverApprovalController {
     private final DriverApplicationRepository applications;
     private final UserRepository users;
     private final PasswordEncoder passwords;
+    private final AdminActivityRepository activity;
 
-    public DriverApprovalController(DriverApplicationRepository applications, UserRepository users, PasswordEncoder passwords) {
+    public DriverApprovalController(DriverApplicationRepository applications, UserRepository users, PasswordEncoder passwords, AdminActivityRepository activity) {
         this.applications = applications;
         this.users = users;
         this.passwords = passwords;
+        this.activity = activity;
     }
 
     @GetMapping
@@ -44,7 +49,7 @@ public class DriverApprovalController {
 
     @PostMapping("/{id}/approve")
     @Transactional
-    public DriverApplication.Summary approve(@PathVariable Long id, @RequestBody(required = false) Approval approval) {
+    public DriverApplication.Summary approve(@PathVariable Long id, @RequestBody(required = false) Approval approval, Authentication authentication) {
         DriverApplication application = applications.lockById(id).orElseThrow(() -> new ResourceNotFoundException("Application not found."));
         var summary = application.summary();
         if (!"PENDING".equals(summary.status())) throw new BadRequestException("This application has already been approved.");
@@ -62,6 +67,8 @@ public class DriverApprovalController {
         } catch (DataIntegrityViolationException conflict) {
             throw new BadRequestException("A user already exists with this email or staff ID.");
         }
+        Long actorId = users.findByEmail(authentication.getName()).orElseThrow().getId();
+        activity.save(new AdminActivity(actorId,"DRIVER_APPLICATION_APPROVED",id,null,null));
         return application.summary();
     }
 }

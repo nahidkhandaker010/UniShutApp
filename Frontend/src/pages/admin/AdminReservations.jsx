@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { readDemoUser } from '../../services/staffDemo'
 import Modal from '../../components/Modal'
 import IdPunchPanel from '../../components/IdPunchPanel'
 import Icon from '../../components/Icon'
@@ -18,32 +19,50 @@ export function BookingCard({ row, trip, children }) {
   </article>
 }
 
+function Deadline({ value }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const seconds = Math.max(0, Math.ceil((new Date(value).getTime() - now) / 1000))
+  return <p className="ao-muted">Expires {tripTime(value)} · {seconds ? `${Math.floor(seconds / 60)}m ${seconds % 60}s left` : 'Expired'}</p>
+}
+
 export default function AdminReservations() {
   const { data, error, reload } = useOperations()
   const [query,setQuery] = useState('')
   const [filter,setFilter] = useState('ALL')
   const [date,setDate] = useState('')
+  const [tripId,setTripId] = useState('')
+  const [cancel,setCancel] = useState(null)
+  const [reason,setReason] = useState('')
+  const demo = Boolean(readDemoUser())
   const [scan,setScan] = useState(false)
   const [selected,setSelected] = useState('')
   const [busy,setBusy] = useState(false)
   const [issue,setIssue] = useState('')
   const [message,setMessage] = useState('')
-  const rows = data?.reservations ?? []
+  const tripsById = new Map((data?.trips ?? []).map(trip => [String(trip.id), trip]))
+  const trips = (data?.trips ?? []).filter(trip => !date || trip.startTime?.slice(0,10) === date)
+  const tripLabel = trip => trip ? [trip.routeName, trip.busNumber, trip.startTime?.slice(0,10), tripTime(trip.startTime)].filter(Boolean).join(' · ') : 'Unknown trip'
+  const rows = (data?.reservations ?? []).filter(row => (!tripId || String(row.tripId) === tripId)
+    && (!date || tripsById.get(String(row.tripId))?.startTime?.slice(0,10) === date) && bookingSearch(row,query))
   const count = status => rows.filter(row => row.status === status).length
-  const matches = rows.filter(row => (filter === 'ALL' || row.status === filter) && bookingSearch(row,query)
-    && (!date || data.trips.find(trip => trip.id === row.tripId)?.startTime?.slice(0,10) === date))
+  const matches = rows.filter(row => filter === 'ALL' || row.status === filter)
     .sort((a,b) => new Date(b.issuedAt) - new Date(a.issuedAt))
-  const scanTrip = data?.running.find(trip => String(trip.id) === selected) || data?.running[0]
+  const scanTrip = data?.running.find(trip => String(trip.id) === (selected || tripId)) || data?.running[0]
 
-  async function change(path, method, success) {
+  async function change(path, options, success) {
     setBusy(true)
     setIssue('')
     setMessage('')
     try {
-      await journeyRequest(path,{ method })
-      setMessage(success)
+      const result = await journeyRequest(path, options)
+      setMessage(typeof success === 'function' ? success(result) : success)
       reload()
-    } catch (err) { setIssue(err.message) }
+      return true
+    } catch (err) { setIssue(err.message); return false }
     finally { setBusy(false) }
   }
 
@@ -53,31 +72,53 @@ export default function AdminReservations() {
     {message && <p role="status">{message}</p>}
     <div className="ao-actions">
       <button className="ao-secondary" disabled={!matches.length} onClick={() => downloadCsv('unishut-reservations.csv', [
-        ['Passenger','Student ID','User ID','Route','Bus','Seat','Status','Booked'],
-        ...matches.map(row => [row.userName,row.studentId,row.userId,row.routeName,row.busNumber,row.seatNumber,row.status,row.issuedAt]),
-      ])}><Icon name="download" size={16}/> Export Passenger List</button>
-      <button className="ao-primary" onClick={() => setScan(true)}><Icon name="ticket" size={16}/> Check ID Pass</button>
+        ['Passenger','Student ID','Route','Bus','Departure','Seat','Status'],
+        ...matches.map(row => [row.userName,row.studentId,row.routeName,row.busNumber,tripsById.get(String(row.tripId))?.startTime,row.seatNumber,row.status]),
+      ])}><Icon name="download" size={16}/> Export results ({matches.length})</button>
+      <button className="ao-primary" onClick={() => { setSelected(tripId); setScan(true) }}><Icon name="ticket" size={16}/> Check ID Pass</button>
     </div>
     <Metrics items={[[ 'Total bookings',rows.length,'ticket'],['Confirmed',count('CONFIRMED'),'check'],['Waitlist',count('WAITLISTED'),'users'],['Cancelled',count('CANCELLED'),'close']]}/>
     <Search value={query} onChange={setQuery} placeholder="Search student, ID or route…"/>
-    <label className="ao-date">Trip date <input type="date" value={date} onChange={event => setDate(event.target.value)}/></label>
+    <div className="ao-card ao-settings-fields">
+      <label>Trip date <input className="input" type="date" value={date} onChange={event => { setDate(event.target.value); setTripId('') }}/></label>
+      <label>Trip <select className="input" value={tripId} onChange={event => setTripId(event.target.value)}>
+        <option value="">All trips</option>
+        {trips.map(trip => <option key={trip.id} value={trip.id}>{tripLabel(trip)}</option>)}
+      </select></label>
+      {tripId && <div className="ao-between ao-actions">
+        <small>Offers go to the first eligible passenger in the trip queue.</small>
+        <button className="ao-primary" disabled={busy || demo || !(data?.reservations ?? []).some(row => String(row.tripId) === tripId && row.status === 'WAITLISTED')}
+          onClick={() => change('/reservations/trip/' + tripId + '/offer-next', { method: 'POST' }, row =>
+            `Seat offered to ${row.userName || 'passenger #' + row.userId}. Confirm by ${tripTime(row.expiresAt)}.`)}>Offer Next Seat</button>
+      </div>}
+    </div>
     <Filters value={filter} onChange={setFilter} items={['ALL','BOARDED','CONFIRMED','WAITLISTED','OFFERED','HELD','CANCELLED']
       .map(status => [status, statusText(status) + ' (' + (status === 'ALL' ? rows.length : count(status)) + ')'])}/>
-    {!data && !error ? <p role="status">Loading reservations…</p> : <PagedList key={filter+query+date} items={matches} empty="No matching reservations.">
-      {row => <BookingCard key={row.id} row={row} trip={data.trips.find(trip => trip.id === row.tripId)}>
-        <div className="ao-actions">
-          {row.status === 'WAITLISTED' && <button className="ao-primary" disabled={busy} onClick={() => change('/reservations/trip/' + row.tripId + '/offer-next','POST','Seat offered to the first passenger in line.')}>Offer Next Seat</button>}
-          {['CONFIRMED','WAITLISTED','HELD','OFFERED'].includes(row.status) && <button className="ao-secondary" disabled={busy}
-            onClick={() => { if (window.confirm('Cancel this reservation and release its seat or queue position?')) change('/reservations/' + row.id,'DELETE','Reservation cancelled.') }}>Cancel reservation</button>}
-        </div>
+    {!data && !error ? <p role="status">Loading reservations…</p> : <PagedList key={filter+query+date+tripId} items={matches} empty="No matching reservations.">
+      {row => <BookingCard key={row.id} row={row} trip={tripsById.get(String(row.tripId))}>
+        {['OFFERED', 'HELD'].includes(row.status) && row.expiresAt && <Deadline value={row.expiresAt}/>}
+        {['CONFIRMED','WAITLISTED','HELD','OFFERED'].includes(row.status) && <button className="ao-secondary" disabled={busy || demo}
+          onClick={() => { setCancel(row); setReason(''); setIssue('') }}>Cancel reservation</button>}
       </BookingCard>}
     </PagedList>}
+    <Modal open={!!cancel} onClose={() => !busy && setCancel(null)} title="Cancel reservation">
+      {cancel && <form className="ao-settings-fields" onSubmit={async event => {
+        event.preventDefault()
+        if (await change('/reservations/' + cancel.id + '/cancel', { method: 'POST', body: JSON.stringify({ reason: reason.trim() }) }, 'Reservation cancelled.')) setCancel(null)
+      }}>
+        <strong>{cancel.userName || 'Passenger'} · {cancel.studentId || 'User #' + cancel.userId}</strong>
+        <p>{tripLabel(tripsById.get(String(cancel.tripId)))}</p>
+        <label>Cancellation reason <textarea className="input" required maxLength={300} value={reason} onChange={event => setReason(event.target.value)}/></label>
+        {issue && <p role="alert">{issue}</p>}
+        <button className="ao-primary" disabled={busy || !reason.trim()}>Confirm cancellation</button>
+      </form>}
+    </Modal>
     <Modal open={scan} onClose={() => setScan(false)} title="Verify boarding ID">
       {scanTrip ? <>
         <label className="ao-date">Active trip <select value={scanTrip.id} onChange={event => setSelected(event.target.value)}>
           {data.running.map(trip => <option key={trip.id} value={trip.id}>{trip.busNumber} · {trip.routeName}</option>)}
         </select></label>
-        <IdPunchPanel key={scanTrip.id} tripId={scanTrip.id} onPunched={reload}/>
+        {demo ? <p>A signed-in administrator can verify the passenger’s ID on this trip.</p> : <IdPunchPanel key={scanTrip.id} tripId={scanTrip.id} onPunched={reload}/>}
       </> : <p>Open boarding on a trip before checking a pass.</p>}
     </Modal>
   </>

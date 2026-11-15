@@ -82,3 +82,14 @@
   .ao-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .ao-nav a { font-size:.8rem; }
 }
+.ao-settings-fields { display: grid; gap: .8rem; min-width: 0; }
+.ao-settings-fields h2, .ao-settings-fields p, .ao-activity p { margin: 0; }
+.ao-settings-fields label:not(.ao-preference) { display: grid; gap: .3rem; font-weight: 600; }
+.ao-settings-fields .input { width: 100%; min-width: 0; }
+.ao-settings-fields textarea { min-height: 5rem; resize: vertical; }
+.ao-settings-fields details > form { margin-top: .8rem; }
+.ao-settings-fields summary { font-weight: 650; cursor: pointer; }
+.ao-preference { display: flex; gap: .55rem; align-items: center; }
+.ao-preference input { accent-color: #ff641f; }
+.ao-activity { display: grid; gap: .65rem; list-style: none; padding: 0; margin: 0; }
+.ao-activity li { display: grid; gap: .25rem; padding: .65rem 0; border-top: 1px solid var(--border, #ddd); overflow-wrap: anywhere; }

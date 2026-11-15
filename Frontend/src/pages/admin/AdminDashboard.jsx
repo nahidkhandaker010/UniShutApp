@@ -12,7 +12,12 @@ export default function AdminDashboard() {
   return <>
     <OperationTitle title="Live Dispatch" status={error ? 'Refresh interrupted' : 'Fleet operations'} time={data?.refreshedAt}/>
     <OperationError error={error} retry={reload}/>
-    <div className="ao-actions"><Link className="ao-secondary" to="/admin/reservations">Passenger List →</Link></div>
+    <div className="ao-actions">
+      <Link className="ao-secondary" to="/admin/reservations">Passenger List</Link>
+      <Link className="ao-secondary" to="/admin/trips">Trip Schedules</Link>
+      <Link className="ao-secondary" to="/admin/live">Live Fleet</Link>
+      <Link className="ao-secondary" to="/admin/analytics">Analytics</Link>
+    </div>
     {!data ? !error && <p role="status">Loading dispatch…</p> : <>
       <Metrics items={[
         ['Active buses', data.buses.filter(bus => bus.status === 'ACTIVE').length, 'bus'],

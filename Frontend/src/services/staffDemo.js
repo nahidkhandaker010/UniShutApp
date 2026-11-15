@@ -48,12 +48,14 @@ export function demoResponse(endpoint, options, user) {
     '/routes': [route],
     '/trips': [trip, { ...trip, id: 932, status: 'COMPLETED', startTime: new Date(Date.now() - 86400_000).toISOString() }],
     '/users/me': user,
-    '/users': users,
+    '/users': users.map(user => ({ ...user, enabled: true })),
     '/reservations': reservations,
     ['/reservations/trip/' + trip.id]: reservations,
     ['/locations/trip/' + trip.id]: { latitude: 23.80, longitude: 90.44, speedKmh: 24, timestamp: new Date().toISOString() },
     ['/notifications/user/' + user.id]: [{ id: 951, title: 'Demo shift', message: 'Sample shuttle is open for boarding.', read: true }],
     '/admin/driver-applications': [],
+    '/admin/booking-rules': { holdMinutes: 5, offerSeconds: 60, cancellationMinutes: 3 },
+    '/admin/activity': [{ id: 961, actorId: 902, action: 'ID_PUNCH_CONFIRMED', subjectId: 941, tripId: trip.id, occurredAt: booked }],
   }
   const payload = feeds[endpoint]
   return payload === undefined ? Response.json({ message: 'This data is unavailable in demo mode.' }, { status: 404 }) : Response.json(payload)

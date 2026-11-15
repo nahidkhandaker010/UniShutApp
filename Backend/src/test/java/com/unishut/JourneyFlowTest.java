@@ -59,4 +59,35 @@ class JourneyFlowTest {
     mvc.perform(get("/notifications/"+note.getId()).header("Authorization",auth(second))).andExpect(status().isForbidden());
  }
 
+ @Test void adminCancellationRequiresReasonAndRecordsAudit() throws Exception {
+    var booking = confirmed(first, 1);
+    var admin = user("ADMIN");
+    var path = "/reservations/" + booking.getId() + "/cancel";
+    mvc.perform(post(path).header("Authorization",auth(admin)).contentType("application/json")
+       .content("{\"reason\":\"  \"}")).andExpect(status().isBadRequest());
+    mvc.perform(post(path).header("Authorization",auth(driver)).contentType("application/json")
+       .content("{\"reason\":\"Shift changed\"}")).andExpect(status().isForbidden());
+    mvc.perform(post(path).header("Authorization",auth(admin)).contentType("application/json")
+       .content("{\"reason\":\"Shift changed\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+    mvc.perform(get("/admin/activity").header("Authorization",auth(admin))).andExpect(status().isOk())
+       .andExpect(jsonPath("$[0].action").value("RESERVATION_CANCELLED"))
+       .andExpect(jsonPath("$[0].subjectId").value(booking.getId().intValue()))
+       .andExpect(jsonPath("$[0].reason").value("Shift changed"));
+    mvc.perform(get("/admin/activity").header("Authorization",auth(first))).andExpect(status().isForbidden());
+ }
+
+ @Test void suspensionBlocksExistingDriverTokenAndProtectsAdminAccess() throws Exception {
+    var admin = user("ADMIN");
+    var driverToken = auth(driver);
+    var path = "/users/" + driver.getId() + "/access";
+    mvc.perform(patch("/users/" + admin.getId() + "/access").header("Authorization",auth(admin))
+       .contentType("application/json").content("{\"enabled\":false}")).andExpect(status().isBadRequest());
+    mvc.perform(patch(path).header("Authorization",auth(admin)).contentType("application/json")
+       .content("{\"enabled\":false}")).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
+    mvc.perform(get("/users/me").header("Authorization",driverToken)).andExpect(status().isForbidden());
+    mvc.perform(patch(path).header("Authorization",auth(admin)).contentType("application/json")
+       .content("{\"enabled\":true}")).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(true));
+    mvc.perform(get("/users/me").header("Authorization",driverToken)).andExpect(status().isOk());
+ }
+
 }

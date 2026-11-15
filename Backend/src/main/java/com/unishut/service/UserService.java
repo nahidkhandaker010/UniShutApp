@@ -404,6 +404,28 @@ public class UserService {
         userRepository.save(user);
     }
 
+    @Transactional
+    public void changeOwnPassword(String email, String current, String replacement) {
+        User user = getUserEntityByEmail(email);
+        if (current == null || !passwordEncoder.matches(current, user.getPassword()))
+            throw new BadRequestException("Current password is incorrect.");
+        if (replacement == null || replacement.length() < 8 ||
+                replacement.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72 ||
+                replacement.chars().noneMatch(Character::isUpperCase) ||
+                replacement.chars().noneMatch(Character::isDigit))
+            throw new BadRequestException("Use at least 8 characters, including an uppercase letter and a number (up to 72 bytes).");
+        changePassword(user.getId(), replacement);
+    }
+
+    @Transactional
+    public UserDTO setAccountEnabled(Long id, boolean enabled) {
+        User user = getUserEntityById(id);
+        if ("ADMIN".equals(user.getRole()))
+            throw new BadRequestException("Administrator access cannot be changed here.");
+        user.setEnabled(enabled);
+        return toDTO(userRepository.save(user));
+    }
+
 
     /**
      * Internal helper for retrieving the actual User entity.

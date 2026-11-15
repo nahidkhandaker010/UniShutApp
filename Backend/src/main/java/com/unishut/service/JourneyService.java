@@ -13,6 +13,8 @@ import java.util.*;
 @Service
 @Transactional
 public class JourneyService {
+    public static final int HOLD_MINUTES = 5, OFFER_SECONDS = 60, CANCELLATION_MINUTES = 3;
+    private final AdminActivityRepository activity;
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
     private final TripRepository trips;
     private final ReservationRepository reservations;
@@ -22,9 +24,10 @@ public class JourneyService {
     private final LocationService locations;
     private final LocationRepository locationRepository;
     public JourneyService(TripRepository trips, ReservationRepository reservations, UserRepository users,
-                          ReservationService serializer, NotificationService notifications, LocationService locations, LocationRepository locationRepository) {
+                          ReservationService serializer, NotificationService notifications, LocationService locations, LocationRepository locationRepository, AdminActivityRepository activity) {
         this.trips=trips; this.reservations=reservations; this.users=users; this.serializer=serializer;
         this.notifications=notifications; this.locations=locations; this.locationRepository=locationRepository;
+        this.activity=activity;
     }
     private User actor(String email) { return users.findByEmail(email).orElseThrow(()->new AccessDeniedException("Account unavailable")); }
     private Trip lock(Long id) { Trip t=trips.lockById(id).orElseThrow(()->new ResourceNotFoundException("Trip not found")); entityManager.refresh(t); return t; }
@@ -55,8 +58,8 @@ public class JourneyService {
         int index=0;
         for(int seat=1;seat<=trip.getBus().getCapacity() && index<waiting.size();seat++) if(!occupied.contains(seat)) {
             Reservation r=waiting.get(index++);r.setStatus("OFFERED");r.setSerialNumber(seat);r.setSeatNumber("S-"+seat);r.setQueuePosition(null);
-            r.setExpiresAt(LocalDateTime.now().plusSeconds(60));reservations.save(r);
-            notifications.createReservationNotification(r.getUser().getId(),"A seat is available. Confirm within 60 seconds to keep it.");
+            r.setExpiresAt(LocalDateTime.now().plusSeconds(OFFER_SECONDS));reservations.save(r);
+            notifications.createReservationNotification(r.getUser().getId(),"A seat is available. Confirm within " + OFFER_SECONDS + " seconds to keep it.");
         }
         int position=1;for(Reservation r:waiting)if("WAITLISTED".equals(r.getStatus()))r.setQueuePosition(position++);
     }
@@ -97,10 +100,17 @@ public class JourneyService {
         return "ADMIN".equals(u.getRole()) || r.getUser().getId().equals(u.getId()) || ("DRIVER".equals(u.getRole()) && r.getTrip().getBus().getDriver()!=null && r.getTrip().getBus().getDriver().getId().equals(u.getId()));
     }
     public ReservationDTO staffCancel(Long id,String email) {
+        return staffCancel(id,email,null);
+    }
+    public ReservationDTO staffCancel(Long id,String email,String reason) {
         if(!canRead(id,email))throw new AccessDeniedException("Reservation access denied");
         Reservation r=reservations.findById(id).orElseThrow();lock(r.getTrip().getId());entityManager.refresh(r);
         if("BOARDED".equals(r.getStatus()))throw new BadRequestException("Boarded reservations cannot be cancelled");
-        cancel(r);promote(r.getTrip());return serializer.toDTO(r);
+        if("CANCELLED".equals(r.getStatus()))throw new BadRequestException("Reservation is already cancelled");
+        cancel(r);promote(r.getTrip());
+        activity.save(new AdminActivity(actor(email).getId(),"RESERVATION_CANCELLED",id,r.getTrip().getId(),reason));
+        notifications.createReservationNotification(r.getUser().getId(),"The shuttle operator cancelled your reservation.");
+        return serializer.toDTO(r);
     }
     public ReservationDTO legacyPunch(String qr,String email) {Reservation r=reservations.findByQr(qr).orElseThrow(()->new BadRequestException("Boarding reference not found"));return punch(r.getTrip().getId(),r.getUser().getUniversityId(),email);}
     public record SeatSnapshot(int capacity,List<Integer> occupiedSeats,ReservationDTO mine,int waiting,LocalDateTime serverTime) {}
@@ -124,7 +134,7 @@ public class JourneyService {
         if(!full && occupied.contains(seat)) throw new BadRequestException("This seat was just taken. Choose another seat");
         if(r==null)r=new Reservation();r.setUser(user);r.setTrip(trip);r.setIssuedAt(LocalDateTime.now());r.setQr(null);r.setBoardedAt(null);r.setArrivalAlert(false);r.setShareLocation(false);
         if(full){r.setStatus("WAITLISTED");r.setSerialNumber(null);r.setSeatNumber(null);r.setExpiresAt(null);r.setQueuePosition((int)list.stream().filter(x->"WAITLISTED".equals(x.getStatus())).count()+1);}
-        else{r.setStatus("HELD");r.setSerialNumber(seat);r.setSeatNumber("S-"+seat);r.setQueuePosition(null);r.setExpiresAt(LocalDateTime.now().plusMinutes(5));}
+        else{r.setStatus("HELD");r.setSerialNumber(seat);r.setSeatNumber("S-"+seat);r.setQueuePosition(null);r.setExpiresAt(LocalDateTime.now().plusMinutes(HOLD_MINUTES));}
         reservations.saveAndFlush(r);return serializer.toDTO(r);
     }
     public ReservationDTO confirm(Long id,String email) {
@@ -138,8 +148,8 @@ public class JourneyService {
     public ReservationDTO leave(Long id,String email) {
         Reservation r=lockedOwn(id,email);
         if("BOARDED".equals(r.getStatus()))throw new BadRequestException("A boarded reservation cannot be cancelled");
-        if("CONFIRMED".equals(r.getStatus()) && !r.getTrip().getStartTime().minusMinutes(3).isAfter(LocalDateTime.now()))
-            throw new BadRequestException("Cancellation closes 3 minutes before departure. Contact the shuttle operator");
+        if("CONFIRMED".equals(r.getStatus()) && !r.getTrip().getStartTime().minusMinutes(CANCELLATION_MINUTES).isAfter(LocalDateTime.now()))
+            throw new BadRequestException("Cancellation closes " + CANCELLATION_MINUTES + " minutes before departure. Contact the shuttle operator");
         cancel(r);promote(r.getTrip());return serializer.toDTO(r);
     }
     public record Journey(ReservationDTO reservation,TripDTO trip,BusDTO bus,RouteDTO route,BusLocationDTO location,int ahead,int waiting,int capacity,LocalDateTime serverTime) {}
@@ -185,6 +195,7 @@ public class JourneyService {
         entityManager.refresh(r);
         if(!student.isEnabled()||!"CONFIRMED".equals(r.getStatus()))throw new BadRequestException("An active confirmed reservation is required; this card may already be punched");
         r.setStatus("BOARDED");r.setBoardedAt(LocalDateTime.now());
+        activity.save(new AdminActivity(operator.getId(),"ID_PUNCH_CONFIRMED",r.getId(),tripId,null));
         notifications.createReservationNotification(student.getId(),"ID card punched. You have boarded "+t.getBus().getNumber()+".");return serializer.toDTO(r);
     }
 }

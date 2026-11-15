@@ -30,8 +30,17 @@ public class ReservationController {
     public List<ReservationDTO> byTrip(@PathVariable Long tripId,Authentication a){return reservations.getReservationsByTrip(tripId).stream().filter(r->journeys.canRead(r.getId(),a.getName())).toList();}
     @GetMapping("/my/user/{userId}/trip/{tripId}") @PreAuthorize("hasRole('STUDENT')")
     public ReservationDTO byUserTrip(@PathVariable Long userId,@PathVariable Long tripId,Authentication a){ownUser(userId,a);return reservations.getUserTripReservation(userId,tripId);}
-    @DeleteMapping("/{id}") @PreAuthorize("hasAnyRole('ADMIN','DRIVER','STUDENT')")
+    @DeleteMapping("/{id}") @PreAuthorize("hasAnyRole('DRIVER','STUDENT')")
     public ReservationDTO cancel(@PathVariable Long id,Authentication a){return student(a)?journeys.leave(id,a.getName()):journeys.staffCancel(id,a.getName());}
+    public record StaffCancellation(String reason) {}
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ReservationDTO staffCancel(@PathVariable Long id, @RequestBody StaffCancellation request, Authentication a) {
+        String reason = request.reason() == null ? "" : request.reason().strip();
+        if (reason.isEmpty() || reason.length() > 300)
+            throw new com.unishut.exception.BadRequestException("Enter a cancellation reason (up to 300 characters).");
+        return journeys.staffCancel(id, a.getName(), reason);
+    }
     @PostMapping("/trip/{tripId}/offer-next")
     @PreAuthorize("hasRole('ADMIN')")
     public ReservationDTO offerNext(@PathVariable Long tripId) {

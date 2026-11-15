@@ -1,0 +1,42 @@
+/* Bus Management uses the student journey surfaces and controls. */
+.ao-shell.fleet-student,
+:root[data-theme=dark] .ao-shell.fleet-student {
+  --ao-bg: var(--j-bg);
+  --ao-paper: var(--j-card);
+  --ao-text: var(--j-text);
+  --ao-line: var(--j-line);
+  --ao-accent: var(--j-accent);
+  background: var(--ao-bg);
+  color: var(--ao-text);
+}
+.fleet-student .ao-main {
+  width: min(1060px, 100% - 32px);
+  padding-top: clamp(18px, 4vw, 32px);
+}
+.fleet-student .ao-main > h1 { margin: 7px 0 18px; }
+.fleet-student .ao-main > .ao-actions { display: grid; grid-template-columns: 1fr 1fr; }
+.fleet-student .ao-primary { background: #aa3d00; border-color: #aa3d00; min-height: 44px; }
+.fleet-student .ao-primary:hover { background: #923400; }
+.fleet-student .ao-secondary { min-height: 44px; }
+.fleet-student .ao-metrics > div { border-radius: 16px; padding: 14px; }
+.fleet-student .ao-metrics dd { font-size: 1.55rem; }
+.fleet-student .ao-search { border-radius: 999px; background: var(--j-soft); border-color: transparent; padding-inline: 14px; }
+.fleet-student .ao-search svg, .fleet-driver svg { color: var(--ao-accent); flex-shrink: 0; }
+.fleet-student .ao-filters button { min-height: 33px; background: var(--j-soft); }
+.fleet-student .ao-filters button[aria-pressed=true] { background: #aa3d00; border-color: #aa3d00; }
+.fleet-student .ao-list { gap: 14px; }
+.fleet-student .ao-bus { border-radius: 18px; padding: 14px; }
+.fleet-student .ao-bus-photo { border-radius: 12px; height: auto; aspect-ratio: 2.65; }
+.fleet-student .ao-bus-photo img { object-position: center 75%; }
+.fleet-student .ao-bus-info { align-items: flex-start; margin: 12px 0; }
+.fleet-student .ao-bus-info h2 { font-size: 1.12rem; }
+.fleet-student .fleet-driver { display: flex; align-items: center; gap: 5px; }
+.fleet-route { text-align: right; max-width: 48%; }
+.fleet-telemetry { background: var(--j-soft); padding: 10px; border-radius: 12px; font-size: .75rem; }
+.fleet-telemetry span { display: flex; align-items: center; gap: 5px; }
+.fleet-telemetry strong { color: var(--ao-accent); white-space: nowrap; }
+.fleet-student progress { display: block; margin-top: 8px; accent-color: #aa3d00; }
+.fleet-student .ao-bus .ao-actions { margin-bottom: 0; flex-wrap: nowrap; }
+.fleet-student .ao-bus .ao-actions > a { flex: 1; }
+.fleet-student .fleet-edit { min-width: 44px; }
+.fleet-student .ao-nav a.active { color: var(--ao-accent); }

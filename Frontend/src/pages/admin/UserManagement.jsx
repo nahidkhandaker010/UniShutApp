@@ -1,23 +1,61 @@
-import {useEffect,useState} from 'react'
-import PageHeader from '../../components/PageHeader'
+import { useEffect, useState } from 'react'
 import Modal from '../../components/Modal'
-import Icon from '../../components/Icon'
-import StatusBadge from '../../components/StatusBadge'
-import EmptyState from '../../components/EmptyState'
-import {api} from '../../services/unishutApi'
-import {useToast} from '../../context/ToastContext'
+import { journeyRequest } from '../../services/journeyApi'
+import { readDemoUser } from '../../services/staffDemo'
+import { PagedList, Search } from './OperationsUI'
 
-const empty={name:'',email:'',role:'STUDENT',universityId:''}
-export default function UserManagement(){
- const [users,setUsers]=useState([]); const [edit,setEdit]=useState(null); const [del,setDel]=useState(null); const [q,setQ]=useState(''); const {notify}=useToast()
- const load=async()=>setUsers(await api.getUsers()); useEffect(()=>{load()},[])
- const save=async()=>{try{await api.saveUser(edit);notify('User saved','success');setEdit(null);load()}catch(e){notify(e.message,'error')}}
- const remove=async()=>{try{await api.deleteUser(del.id);notify('User deleted','success');setDel(null);load()}catch(e){notify(e.message,'error')}}
- const list=users.filter(u=>JSON.stringify(u).toLowerCase().includes(q.toLowerCase()))
- return <><PageHeader eyebrow="Admin control" title="User Management" description="Complete user CRUD for students, admins and drivers." actions={<button className="btn btn-primary" onClick={()=>setEdit({...empty})}><Icon name="plus" size={17}/> Add User</button>}/>
- <div className="surface card"><input className="input" placeholder="Search users..." value={q} onChange={e=>setQ(e.target.value)}/></div>
- {list.length?<div className="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>University ID</th><th>Action</th></tr></thead><tbody>{list.map(u=><tr key={u.id}><td>{u.name}</td><td>{u.email}</td><td><StatusBadge value={u.role}/></td><td>{u.universityId||'-'}</td><td><button className="btn btn-ghost" onClick={()=>setEdit({...u})}><Icon name="edit" size={16}/></button><button className="btn btn-danger" onClick={()=>setDel(u)}><Icon name="trash" size={16}/></button></td></tr>)}</tbody></table></div>:<EmptyState title="No users" text="Create a user record."/>}
- <Modal open={!!edit} onClose={()=>setEdit(null)} title="User CRUD" footer={<><button className="btn btn-ghost" onClick={()=>setEdit(null)}>Cancel</button><button className="btn btn-primary" onClick={save}>Save</button></>}>
- {edit&&<div className="stack"><input className="input" placeholder="Name" value={edit.name} onChange={e=>setEdit({...edit,name:e.target.value})}/><input className="input" placeholder="Email" value={edit.email} onChange={e=>setEdit({...edit,email:e.target.value})}/><select className="select" value={edit.role} onChange={e=>setEdit({...edit,role:e.target.value})}><option>STUDENT</option><option>ADMIN</option><option>DRIVER</option></select><input className="input" placeholder="University ID" value={edit.universityId||''} onChange={e=>setEdit({...edit,universityId:e.target.value})}/></div>}
- </Modal><Modal open={!!del} onClose={()=>setDel(null)} title="Delete user?" footer={<><button className="btn btn-ghost" onClick={()=>setDel(null)}>Cancel</button><button className="btn btn-danger" onClick={remove}>Delete</button></>}><p>All related access will be removed.</p></Modal></>
+export default function UserManagement() {
+  const [users, setUsers] = useState(null)
+  const [query, setQuery] = useState('')
+  const [target, setTarget] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const demo = Boolean(readDemoUser())
+  useEffect(() => {
+    const ctrl = new AbortController()
+    journeyRequest('/users', { signal: ctrl.signal }).then(setUsers).catch(err => { if (!ctrl.signal.aborted) setError(err.message) })
+    return () => ctrl.abort()
+  }, [])
+
+  async function update() {
+    setBusy(true)
+    setError('')
+    try {
+      const updated = await journeyRequest('/users/' + target.id + '/access', {
+        method: 'PATCH', body: JSON.stringify({ enabled: !target.enabled }),
+      })
+      setUsers(rows => rows.map(user => user.id === updated.id ? updated : user))
+      setMessage(updated.name + (updated.enabled ? ' can sign in.' : ' can no longer access the app.'))
+      setTarget(null)
+    } catch (err) { setError(err.message) }
+    finally { setBusy(false) }
+  }
+  const filtered = users?.filter(user => [user.name, user.email, user.role, user.universityId].some(value =>
+    value?.toLowerCase().includes(query.trim().toLowerCase())))
+  return <>
+    <h1>Account Access</h1>
+    <p>Enable or suspend student and driver access. Booking and trip records are kept.</p>
+    <Search value={query} onChange={setQuery} placeholder="Search by name, email, ID or role"/>
+    {!target && error && <p role="alert">{error}</p>}
+    {message && <p role="status">{message}</p>}
+    {!users && !error && <p role="status">Loading accounts…</p>}
+    {users && <PagedList key={query} items={filtered} empty="No matching accounts.">
+      {user => <article className="ao-card ao-settings-fields" key={user.id}>
+        <div className="ao-between"><strong>{user.name}</strong><span className={'ao-tag ' + (user.enabled ? '' : 'neutral')}>{user.enabled ? 'Active' : 'Suspended'}</span></div>
+        <small>{[user.email, user.universityId, user.role].filter(Boolean).join(' · ')}</small>
+        {user.role !== 'ADMIN' && <button className="ao-secondary" disabled={demo} onClick={() => { setTarget(user); setError(''); setMessage('') }}>
+          {user.enabled ? 'Suspend access' : 'Enable access'}
+        </button>}
+      </article>}
+    </PagedList>}
+    <Modal open={!!target} onClose={() => { if (!busy) { setTarget(null); setError('') } }} title={target?.enabled ? 'Suspend account?' : 'Enable account?'}>
+      {target && <div className="ao-settings-fields">
+        <strong>{target.name} · {target.role}</strong>
+        <p>{target.enabled ? 'This account will lose access immediately.' : 'This account will be allowed to sign in again.'}</p>
+        {error && <p role="alert">{error}</p>}
+        <button className="ao-primary" disabled={busy} onClick={update}>{target.enabled ? 'Suspend access' : 'Enable access'}</button>
+      </div>}
+    </Modal>
+  </>
 }

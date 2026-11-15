@@ -26,6 +26,7 @@ export default function FleetOperations({ kind }) {
   const fleet = data?.[kind] ?? []
   const activeRoute = route => data.trips.some(trip => trip.routeId === route.id && ['SCHEDULED','BOARDING','IN_PROGRESS'].includes(trip.status))
   const moving = bus => runs.some(trip => trip.busId === bus.id && trip.status === 'IN_PROGRESS')
+  const activeBuses = buses.filter(bus => bus.status === "ACTIVE").length
   const group = (item, key) => key === 'all' || (isBus
     ? key === 'moving' ? moving(item) : item.status === key
     : key === 'active' ? activeRoute(item) : !activeRoute(item))
@@ -33,7 +34,7 @@ export default function FleetOperations({ kind }) {
     ['all','All'], ['ACTIVE','Active'], ['moving','In transit'], ['INACTIVE','Inactive'], ['MAINTENANCE','Maintenance'],
   ] : [['all','All'], ['active','Active'], ['inactive','Inactive']]
   const visible = fleet.filter(item => group(item, filter) && [
-    item.name, item.number, item.plate, item.driverName, item.origin, item.destination, ...(item.stops || []),
+    item.id, item.name, item.number, item.plate, item.driverName, item.origin, item.destination, ...(item.stops || []),
   ].some(value => String(value || '').toLowerCase().includes(query.trim().toLowerCase())))
 
   async function open(item) {
@@ -83,7 +84,7 @@ export default function FleetOperations({ kind }) {
   const field = (name,label,props = {}) => <label>{label}<input required value={editor[name] ?? ''}
     onChange={event => setEditor({ ...editor, [name]: event.target.value })} {...props}/></label>
   return <>
-    <OperationTitle title={isBus ? 'Bus Management' : 'Route Operations'} status={error ? 'Refresh interrupted' : 'Fleet updates'} time={data?.refreshedAt}/>
+    <OperationTitle title={isBus ? 'Bus Management' : 'Route Operations'} status={error ? 'Refresh interrupted' : isBus && data ? 'Live updates: ' + activeBuses + ' of ' + buses.length + ' buses active' : 'Fleet updates'} time={data?.refreshedAt}/>
     <OperationError error={error || (!editor && issue)} retry={error ? reload : null}/>
     {notice && <p className="ao-muted" role="status">{notice}</p>}
     <div className="ao-actions">
@@ -91,10 +92,10 @@ export default function FleetOperations({ kind }) {
       <button className="ao-primary" onClick={() => open()}>+ {isBus ? 'Add Bus' : 'Add New Route'}</button>
     </div>
     <Metrics items={isBus ? [
-      ['Total fleet',buses.length,'bus'],['Active',buses.filter(bus => bus.status === 'ACTIVE').length,'check'],
+      ['Total fleet',buses.length,'bus'],['Active fleet',activeBuses,'check'],
       ['In transit',buses.filter(moving).length,'location'],['Maintenance',buses.filter(bus => bus.status === 'MAINTENANCE').length,'settings'],
     ] : [['Total routes',routes.length,'route'],['Active runs',runs.length,'bus'],['Inactive routes',routes.filter(route => !activeRoute(route)).length,'clock']]}/>
-    <Search value={query} onChange={setQuery} placeholder={isBus ? 'Search bus, plate or driver…' : 'Search route, stop or destination…'}/>
+    <Search value={query} onChange={setQuery} placeholder={isBus ? 'Search bus ID, plate or driver…' : 'Search route, stop or destination…'}/>
     <Filters items={filters.map(([key,label]) => [key,label + ' (' + fleet.filter(item => group(item,key)).length + ')'])} value={filter} onChange={setFilter}/>
     {!data && !error ? <p role="status">Loading operations…</p> : <PagedList key={query + filter} items={visible} empty={isBus ? 'No matching buses.' : 'No matching routes.'}>
       {item => isBus ? <BusCard key={item.id} bus={item} data={data} moving={moving(item)} edit={() => open(item)}/>
@@ -133,18 +134,30 @@ function BusCard({ bus, data, moving, edit }) {
   const trip = current ?? data.trips.filter(item => item.busId === bus.id && item.status === 'SCHEDULED' && new Date(item.startTime) >= new Date())
     .sort((a,b) => new Date(a.startTime) - new Date(b.startTime))[0]
   const gps = current && data.locations[current.id]
+  const route = trip && data.routes.find(item => item.id === trip.routeId)
   const seats = trip?.reserved ?? 0
+  const capacity = bus.capacity > 0 ? bus.capacity : null
+  const occupancy = capacity ? Math.round(seats / capacity * 100) : null
   const fresh = gps?.timestamp && Date.now() - new Date(gps.timestamp).getTime() < 120000
   return <article className="ao-card ao-bus">
     <div className="ao-bus-photo"><img src={busPhoto} alt="UIU shuttle fleet reference"/><span className="ao-photo-label">Fleet reference</span>
       <span className={moving || bus.status !== 'ACTIVE' ? 'ao-tag warm' : 'ao-tag'}>{moving ? 'In transit' : statusText(bus.status)}</span></div>
     <div className="ao-between ao-muted"><span>{bus.plate}</span><span>{bus.capacity} seats</span></div>
-    <div className="ao-between ao-bus-info"><div><h2>{bus.number}</h2><small>{bus.driverName || 'Unassigned'}</small></div><strong>{trip?.routeName || 'No assigned trip'}</strong></div>
-    <div className="ao-between ao-muted"><span>{fresh ? gps.speedKmh == null ? 'GPS reporting' : Math.round(gps.speedKmh) + ' km/h · GPS reporting' : 'GPS unavailable'}</span>
-      <span>{trip ? seats + '/' + bus.capacity + ' seats' : 'No departure scheduled'}</span></div>
-    {trip && <progress max={bus.capacity || 1} value={seats} aria-label="Occupied seats"/>}
+    <div className="ao-between ao-bus-info">
+      <div><h2>{bus.number}</h2><small className="fleet-driver"><Icon name="user" size={14}/>{bus.driverName || 'Unassigned'}</small></div>
+      <div className="fleet-route"><small>Route</small><strong>{route ? route.origin + ' \u2192 ' + route.destination : trip?.routeName || 'No assigned trip'}</strong></div>
+    </div>
+    <div className="fleet-telemetry">
+      <div className="ao-between">
+        <span><Icon name="location" size={15}/>{fresh
+          ? gps.speedKmh == null ? 'GPS active' : Math.round(gps.speedKmh) + ' km/h \u00b7 GPS active'
+          : gps?.timestamp ? 'GPS update is stale' : 'GPS unavailable'}</span>
+        {trip && capacity && <strong>{seats}/{capacity} ({occupancy}%)</strong>}
+      </div>
+      {trip && capacity && <progress max={capacity} value={seats} aria-label="Occupied seats"/>}
+    </div>
     <div className="ao-actions">{trip && <Link className="ao-primary" to={'/admin/live?trip=' + trip.id}><Icon name="location" size={16}/> Live Track</Link>}
-      <button className="ao-secondary" onClick={edit}><Icon name="edit" size={16}/> Edit</button></div>
+      <button className="ao-secondary fleet-edit" onClick={edit} aria-label={'Edit ' + bus.number}><Icon name="edit" size={17}/></button></div>
   </article>
 }
 
