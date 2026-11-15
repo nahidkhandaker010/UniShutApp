@@ -93,3 +93,10 @@
 .ao-preference input { accent-color: #ff641f; }
 .ao-activity { display: grid; gap: .65rem; list-style: none; padding: 0; margin: 0; }
 .ao-activity li { display: grid; gap: .25rem; padding: .65rem 0; border-top: 1px solid var(--border, #ddd); overflow-wrap: anywhere; }
+.ao-trip-eyebrow { color:var(--ao-accent); font-size:.73rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; }
+.ao-trip-route { flex:1; min-width:0; }
+.ao-trip-details { display:grid; grid-template-columns:minmax(0, 1.5fr) minmax(0, 1fr); gap:10px; padding:10px 12px; border-radius:10px; background:var(--ao-tint); }
+.ao-trip-details dt { color:var(--ao-muted); font-size:.73rem; }
+.ao-trip-details dd { margin:4px 0 0; font-size:.85rem; font-weight:700; }
+.ao-trip-card .ao-actions { margin-bottom:0; }
+.ao-trip-editor :is(input,select) { width:100%; min-width:0; }

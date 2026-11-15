@@ -1,27 +1,109 @@
-import { useEffect, useMemo, useState } from 'react'
-import PageHeader from '../../components/PageHeader'
+import { useEffect, useState } from 'react'
 import Modal from '../../components/Modal'
-import StatusBadge from '../../components/StatusBadge'
 import Icon from '../../components/Icon'
-import EmptyState from '../../components/EmptyState'
 import { api } from '../../services/unishutApi'
+import { readDemoUser } from '../../services/staffDemo'
 import { useToast } from '../../context/ToastContext'
 import { formatDateTime } from '../../utils/format'
+import { OperationError, PagedList, Search, statusText } from './OperationsUI'
 
-const configs={
- buses:{title:'Buses',singular:'Bus',desc:'Create, edit and review shuttle fleet records.',icon:'bus',empty:{number:'',plate:'',capacity:40,status:'ACTIVE',driver:''}},
- routes:{title:'Routes',singular:'Route',desc:'Maintain route names, endpoints, stops and approximate distance.',icon:'route',empty:{name:'',origin:'',destination:'',stops:'',distanceKm:''}},
- trips:{title:'Trips',singular:'Trip',desc:'Schedule route + bus assignments and maintain trip status.',icon:'clock',empty:{routeId:'',busId:'',startTime:'',status:'SCHEDULED',reserved:0,waitlisted:0,etaMin:20,lat:23.75,lng:90.38}}
+const emptyTrip = { routeId: '', busId: '', startTime: '', status: 'SCHEDULED', reserved: 0, waitlisted: 0, etaMin: 20, lat: 23.75, lng: 90.38 }
+const statuses = ['SCHEDULED', 'BOARDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']
+
+export default function ManagementPage() {
+  const { notify } = useToast()
+  const demo = Boolean(readDemoUser())
+  const [data, setData] = useState(null)
+  const [query, setQuery] = useState('')
+  const [editing, setEditing] = useState(null)
+  const [removing, setRemoving] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function load() {
+    setError('')
+    try {
+      const [trips, routes, buses] = await Promise.all([api.getTrips(), api.getRoutes(), api.getBuses()])
+      setData({ trips, routes, buses })
+    } catch (err) { setError(err.message) }
+  }
+  useEffect(() => { load() }, [])
+
+  async function save(event) {
+    event.preventDefault()
+    if (demo || busy) return
+    setBusy(true)
+    try {
+      await api.saveEntity('trips', { ...editing, routeId: Number(editing.routeId), busId: Number(editing.busId) })
+      setEditing(null)
+      notify('Trip saved.', 'success')
+      await load()
+    } catch (err) { notify(err.message, 'error') }
+    finally { setBusy(false) }
+  }
+  async function remove() {
+    if (demo || busy) return
+    setBusy(true)
+    try {
+      await api.deleteEntity('trips', removing.id)
+      setRemoving(null)
+      notify('Trip deleted.', 'success')
+      await load()
+    } catch (err) { notify(err.message, 'error') }
+    finally { setBusy(false) }
+  }
+  const routes = new Map(data?.routes.map(route => [String(route.id), route]))
+  const buses = new Map(data?.buses.map(bus => [String(bus.id), bus]))
+  const routeName = trip => routes.get(String(trip.routeId))?.name || trip.routeName || 'Missing route'
+  const busName = trip => buses.get(String(trip.busId))?.number || trip.busNumber || 'Missing bus'
+  const matches = data?.trips.filter(trip => [routeName(trip), busName(trip), statusText(trip.status), formatDateTime(trip.startTime)]
+    .some(value => String(value ?? '').toLowerCase().includes(query.trim().toLowerCase())))
+  const change = event => setEditing(current => ({ ...current, [event.target.name]: event.target.value }))
+
+  return <section className="ao-trip-schedules">
+    <p className="ao-trip-eyebrow">Admin operations</p>
+    <h1>Trip Schedules</h1>
+    <p className="ao-muted">Assign a shuttle and departure time to each route.</p>
+    <div className="ao-actions">
+      <button type="button" className="ao-primary" disabled={demo || !data} onClick={() => setEditing({ ...emptyTrip })}><Icon name="plus" size={16}/> Add Trip</button>
+    </div>
+    <Search value={query} onChange={setQuery} placeholder="Search route, bus or status…"/>
+    <OperationError error={error} retry={load}/>
+    {!data && !error && <p role="status">Loading trip schedules…</p>}
+    {data && <PagedList key={query} items={matches} empty="No matching trips.">
+      {trip => <article className="ao-card ao-trip-card" key={trip.id}>
+        <div className="ao-between">
+          <span className="ao-initial"><Icon name="bus" size={17}/></span>
+          <div className="ao-trip-route"><h2>{routeName(trip)}</h2><small>{busName(trip)}</small></div>
+          <span className={'ao-tag ' + (trip.status === 'CANCELLED' || trip.status === 'COMPLETED' ? 'neutral' : trip.status === 'SCHEDULED' ? 'warm' : '')}>{statusText(trip.status)}</span>
+        </div>
+        <dl className="ao-trip-details">
+          <div><dt>Departure</dt><dd>{formatDateTime(trip.startTime)}</dd></div>
+          <div><dt>Reserved seats</dt><dd>{trip.reserved ?? 0}/{buses.get(String(trip.busId))?.capacity ?? '—'}</dd></div>
+        </dl>
+        <div className="ao-actions">
+          <button type="button" className="ao-secondary" disabled={demo} onClick={() => setEditing({ ...trip, startTime: trip.startTime?.slice(0, 16) ?? '' })}><Icon name="edit" size={15}/> Edit Trip</button>
+          <button type="button" className="ao-secondary" disabled={demo} onClick={() => setRemoving(trip)}><Icon name="trash" size={15}/> Delete</button>
+        </div>
+      </article>}
+    </PagedList>}
+    <Modal open={!!editing} onClose={() => !busy && setEditing(null)} title={editing?.id ? 'Edit trip' : 'Add trip'}>
+      {editing && <form className="ao-editor ao-trip-editor" onSubmit={save}>
+        <label>Route<select required name="routeId" value={editing.routeId} onChange={change}><option value="">Select route</option>{data.routes.map(route => <option key={route.id} value={route.id}>{route.name}</option>)}</select></label>
+        <label>Bus<select required name="busId" value={editing.busId} onChange={change}><option value="">Select bus</option>{data.buses.map(bus => <option key={bus.id} value={bus.id}>{bus.number} · {statusText(bus.status)}</option>)}</select></label>
+        <label>Departure<input required type="datetime-local" name="startTime" value={editing.startTime} onChange={change}/></label>
+        <label>Status<select name="status" value={editing.status} onChange={change}>{statuses.map(status => <option key={status} value={status}>{statusText(status)}</option>)}</select></label>
+        <button className="ao-primary" disabled={busy}>{busy ? 'Saving…' : 'Save trip'}</button>
+      </form>}
+    </Modal>
+    <Modal open={!!removing} onClose={() => !busy && setRemoving(null)} title="Delete trip?">
+      {removing && <>
+        <p>{routeName(removing)} · {formatDateTime(removing.startTime)}</p>
+        <div className="ao-actions">
+          <button type="button" className="ao-secondary" disabled={busy} onClick={() => setRemoving(null)}>Keep trip</button>
+          <button type="button" className="ao-primary" disabled={busy} onClick={remove}>{busy ? 'Deleting…' : 'Delete trip'}</button>
+        </div>
+      </>}
+    </Modal>
+  </section>
 }
-export default function ManagementPage({type}){const cfg=configs[type];const {notify}=useToast();const [items,setItems]=useState([]);const [routes,setRoutes]=useState([]);const [buses,setBuses]=useState([]);const [editing,setEditing]=useState(null);const [removing,setRemoving]=useState(null);const [q,setQ]=useState('');const [busy,setBusy]=useState(false);
- const load=async()=>{const [list,r,b]=await Promise.all([type==='buses'?api.getBuses():type==='routes'?api.getRoutes():api.getTrips(),api.getRoutes(),api.getBuses()]);setItems(list);setRoutes(r);setBuses(b)};useEffect(()=>{load()},[type]);const rm=useMemo(()=>Object.fromEntries(routes.map(x=>[x.id,x])),[routes]);const bm=useMemo(()=>Object.fromEntries(buses.map(x=>[x.id,x])),[buses]);const filtered=items.filter(x=>JSON.stringify(x).toLowerCase().includes(q.toLowerCase()));const openNew=()=>setEditing({...cfg.empty});
- const save=async()=>{setBusy(true);try{let e={...editing};if(type==='buses'){if(!e.number.trim()||!e.plate.trim())throw new Error('Bus number and plate are required.');e.capacity=Number(e.capacity);if(!Number.isFinite(e.capacity)||e.capacity<1||e.capacity>200)throw new Error('Capacity must be between 1 and 200.')}if(type==='routes'){if(!e.name.trim()||!e.origin.trim()||!e.destination.trim())throw new Error('Route name, origin and destination are required.');e.stops=Array.isArray(e.stops)?e.stops:e.stops.split(',').map(s=>s.trim()).filter(Boolean);e.distanceKm=Number(e.distanceKm)||0}if(type==='trips'){if(!e.routeId||!e.busId||!e.startTime)throw new Error('Route, bus and start time are required.');e.routeId=Number(e.routeId);e.busId=Number(e.busId)}await api.saveEntity(type,e);notify(`${cfg.singular} saved.`,'success');setEditing(null);await load()}catch(err){notify(err.message,'error')}finally{setBusy(false)}};
- const del=async()=>{setBusy(true);try{await api.deleteEntity(type,removing.id);notify('Record deleted.','success');setRemoving(null);await load()}catch(err){notify(err.message,'error')}finally{setBusy(false)}};
- const change=(k,v)=>setEditing(e=>({...e,[k]:v}));
- return <><PageHeader eyebrow="Admin management" title={cfg.title} description={cfg.desc} actions={<button className="btn btn-primary" onClick={openNew}><Icon name="plus" size={17}/> Add {cfg.singular}</button>}/><div className="surface card" style={{marginBottom:18}}><div className="row"><Icon name="search"/><input className="input" placeholder={`Search ${cfg.title.toLowerCase()}…`} value={q} onChange={e=>setQ(e.target.value)}/></div></div>{filtered.length?<div className="table-wrap"><table><thead><tr>{type==='buses'?<><th>Bus</th><th>Plate</th><th>Capacity</th><th>Driver</th><th>Status</th></>:type==='routes'?<><th>Route</th><th>Origin</th><th>Destination</th><th>Stops</th><th>Distance</th></>:<><th>Route</th><th>Bus</th><th>Departure</th><th>Seats</th><th>Status</th></>}<th>Actions</th></tr></thead><tbody>{filtered.map(x=><tr key={x.id}>{type==='buses'?<><td><strong>{x.number}</strong></td><td>{x.plate}</td><td>{x.capacity}</td><td>{x.driver||'Unassigned'}</td><td><StatusBadge value={x.status}/></td></>:type==='routes'?<><td><strong>{x.name}</strong></td><td>{x.origin}</td><td>{x.destination}</td><td>{Array.isArray(x.stops)?x.stops.length:0}</td><td>{x.distanceKm||0} km</td></>:<><td><strong>{rm[x.routeId]?.name||'Missing route'}</strong></td><td>{bm[x.busId]?.number||'Missing bus'}</td><td>{formatDateTime(x.startTime)}</td><td>{x.reserved}/{bm[x.busId]?.capacity||'—'}</td><td><StatusBadge value={x.status}/></td></>}<td><div className="row"><button className="btn btn-ghost icon-only" onClick={()=>setEditing(type==='routes'?{...x,stops:(x.stops||[]).join(', ')}:{...x,startTime:type==='trips'?x.startTime?.slice(0,16):x.startTime})} aria-label="Edit"><Icon name="edit" size={17}/></button><button className="btn btn-ghost icon-only" onClick={()=>setRemoving(x)} aria-label="Delete"><Icon name="trash" size={17}/></button></div></td></tr>)}</tbody></table></div>:<EmptyState icon="🧩" title={`No ${cfg.title.toLowerCase()} found`} text="Create the first record or change your search."/>}
- <Modal open={!!editing} onClose={()=>!busy&&setEditing(null)} title={`${editing?.id?'Edit':'Add'} ${cfg.singular}`} footer={<><button className="btn btn-ghost" onClick={()=>setEditing(null)} disabled={busy}>Cancel</button><button className="btn btn-primary" onClick={save} disabled={busy}>{busy?'Saving…':'Save'}</button></>}>
-  {editing&&<div className="stack">{type==='buses'&&<><div className="form-grid"><label className="label">Bus number<input className="input" value={editing.number} onChange={e=>change('number',e.target.value)}/></label><label className="label">Capacity<input className="input" type="number" min="1" max="200" value={editing.capacity} onChange={e=>change('capacity',e.target.value)}/></label></div><label className="label">Plate number<input className="input" value={editing.plate} onChange={e=>change('plate',e.target.value)}/></label><label className="label">Driver<input className="input" value={editing.driver} onChange={e=>change('driver',e.target.value)}/></label><label className="label">Status<select className="select" value={editing.status} onChange={e=>change('status',e.target.value)}><option>ACTIVE</option><option>MAINTENANCE</option><option>INACTIVE</option></select></label></>}
-  {type==='routes'&&<><label className="label">Route name<input className="input" value={editing.name} onChange={e=>change('name',e.target.value)}/></label><div className="form-grid"><label className="label">Origin<input className="input" value={editing.origin} onChange={e=>change('origin',e.target.value)}/></label><label className="label">Destination<input className="input" value={editing.destination} onChange={e=>change('destination',e.target.value)}/></label></div><label className="label">Stops <span className="help">Comma separated</span><textarea className="textarea" rows="3" value={editing.stops} onChange={e=>change('stops',e.target.value)}/></label><label className="label">Distance (km)<input className="input" type="number" step="0.1" value={editing.distanceKm} onChange={e=>change('distanceKm',e.target.value)}/></label></>}
-  {type==='trips'&&<><label className="label">Route<select className="select" value={editing.routeId} onChange={e=>change('routeId',e.target.value)}><option value="">Select route</option>{routes.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label><label className="label">Bus<select className="select" value={editing.busId} onChange={e=>change('busId',e.target.value)}><option value="">Select bus</option>{buses.map(b=><option key={b.id} value={b.id}>{b.number} • {b.status}</option>)}</select></label><div className="form-grid"><label className="label">Start time<input className="input" type="datetime-local" value={editing.startTime} onChange={e=>change('startTime',e.target.value)}/></label><label className="label">Status<select className="select" value={editing.status} onChange={e=>change('status',e.target.value)}><option>SCHEDULED</option><option>BOARDING</option><option>IN_PROGRESS</option><option>COMPLETED</option><option>CANCELLED</option></select></label></div></>}
-  </div>}
- </Modal><Modal open={!!removing} onClose={()=>!busy&&setRemoving(null)} title="Delete record?" footer={<><button className="btn btn-ghost" onClick={()=>setRemoving(null)} disabled={busy}>Keep</button><button className="btn btn-danger" onClick={del} disabled={busy}>{busy?'Deleting…':'Delete'}</button></>}><p className="muted">Deletion may be blocked when the record is still referenced by a scheduled trip.</p></Modal></>}
