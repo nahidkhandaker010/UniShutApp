@@ -31,7 +31,7 @@ import DriverWorkspace from './pages/driver/DriverWorkspace'
 import DriverGps from './pages/driver/DriverGps'
 import DriverScan from './pages/driver/DriverScan'
 import DriverPassengers from './pages/driver/DriverPassengers'
-import DriverTrip from './pages/driver/DriverTrip'
+import DriverDashboard from './pages/driver/DriverDashboard'
 import DriverHistory from './pages/driver/DriverHistory'
 import StudentNotifications from './pages/student/StudentNotifications'
 import StudentExtras from './pages/student/StudentExtras'
@@ -97,7 +97,7 @@ export default function App(){
     <Route element={<RequireAuth role="DRIVER"/>}>
       <Route element={<DriverWorkspace/>}>
         <Route path="/driver" element={<Navigate to="/driver/trip" replace/>}/>
-        <Route path="/driver/trip" element={<DriverTrip/>}/>
+        <Route path="/driver/trip" element={<DriverDashboard/>}/>
         <Route path="/driver/tracking" element={<DriverGps/>}/>
         <Route path="/driver/scan" element={<DriverScan/>}/>
         <Route path="/driver/passengers" element={<DriverPassengers/>}/>

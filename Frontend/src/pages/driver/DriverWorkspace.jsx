@@ -14,6 +14,7 @@ import './driver-workspace.css'
 const DriverContext = createContext(null)
 export const useDriver = () => useContext(DriverContext)
 export const canBroadcast = trip => ['BOARDING', 'IN_PROGRESS'].includes(trip?.status)
+const GPS_INTERVAL = 10000
 const tabs = [
   ['/driver/trip', 'bus', 'Trip'],
   ['/driver/tracking', 'location', 'GPS'],
@@ -26,9 +27,9 @@ export default function DriverWorkspace() {
   const { data, error, reload } = useJourneyLoad(() => api.getDashboard('DRIVER', user.id), [user.id], 10000, true)
   const [selected, setSelected] = useState('')
   const [gps, setGps] = useState({ active: false })
-  const watch = useRef(null)
+  const gpsTimer = useRef(null)
+  const gpsSession = useRef(null)
   const generation = useRef(0)
-  const sending = useRef(false)
   const buses = data?.buses.filter(bus => bus.driverId === user.id) || []
   const trips = (data?.trips || []).filter(trip => buses.some(bus => bus.id === trip.busId)
     && ['SCHEDULED', 'BOARDING', 'IN_PROGRESS'].includes(trip.status))
@@ -37,49 +38,65 @@ export default function DriverWorkspace() {
   const bus = buses.find(item => item.id === trip?.busId)
   const route = data?.routes.find(item => item.id === trip?.routeId)
 
-  function clearWatch() {
+  function clearGps() {
     generation.current++
-    if (watch.current !== null) navigator.geolocation.clearWatch(watch.current)
-    watch.current = null
-    sending.current = false
+    clearTimeout(gpsTimer.current)
+    gpsTimer.current = null
+    gpsSession.current?.abort()
+    gpsSession.current = null
   }
 
   function stopGps(error = '') {
-    clearWatch()
-    setGps(previous => ({ ...previous, active: false, error }))
+    clearGps()
+    setGps({ active: false, error })
   }
 
   useEffect(() => {
     setGps({ active: false })
-    return clearWatch
+    return clearGps
   }, [trip?.id, canBroadcast(trip)])
 
   function startGps() {
-    if (!canBroadcast(trip) || watch.current !== null) return
-    if (readDemoUser()) {
-      setGps({ active: true, report: { timestamp: new Date().toISOString(), latitude: 23.80, longitude: 90.44, speedKmh: 24 }, accuracy: 8 })
+    if (!canBroadcast(trip) || gpsSession.current) return
+    const demo = Boolean(readDemoUser())
+    if (!demo && (!window.isSecureContext || !navigator.geolocation)) {
+      stopGps('Browser location requires HTTPS or localhost on this device.')
       return
     }
-    if (!navigator.geolocation) {
-      stopGps('Location is unavailable in this browser.')
-      return
-    }
+    const session = new AbortController()
+    gpsSession.current = session
     const token = ++generation.current
     setGps({ active: true })
-    watch.current = navigator.geolocation.watchPosition(async ({ coords }) => {
-      if (token !== generation.current || sending.current) return
-      sending.current = true
-      try {
-        const report = await journeyApi.gps(trip.id, coords.latitude, coords.longitude, coords.speed == null ? null : coords.speed * 3.6)
-        if (token === generation.current) setGps({ active: true, report, accuracy: coords.accuracy })
-      } catch (err) {
-        if (token === generation.current) stopGps(err.message)
-      } finally {
-        if (token === generation.current) sending.current = false
+    const current = () => token === generation.current
+    const again = () => { if (current()) gpsTimer.current = setTimeout(poll, GPS_INTERVAL) }
+
+    function poll() {
+      if (!current()) return
+      if (demo) {
+        setGps({ active: true, demo: true, report: { timestamp: new Date().toISOString(), latitude: 23.80, longitude: 90.44, speedKmh: 24 }, accuracy: 8 })
+        again()
+        return
       }
-    }, () => {
-      if (token === generation.current) stopGps('Check browser location permission and try again.')
-    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 })
+      navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+        if (!current()) return
+        try {
+          const speed = Number.isFinite(coords.speed) && coords.speed >= 0 ? coords.speed * 3.6 : null
+          const report = await journeyApi.gps(trip.id, coords.latitude, coords.longitude, speed, session.signal)
+          if (current()) setGps({ active: true, report, accuracy: coords.accuracy })
+          again()
+        } catch (err) { if (current()) stopGps(err.message) }
+      }, ({ code }) => {
+        if (!current()) return
+        if (code === 1) {
+          stopGps('Location access is blocked. Allow Location in your browser’s site settings, then try again.')
+        } else {
+          setGps(previous => ({ ...previous, error: 'Could not get a location fix. Retrying automatically.' }))
+          again()
+        }
+      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 })
+    }
+
+    poll()
   }
 
   return <DriverContext.Provider value={{ data: data && { ...data, buses }, error, reload, trips, trip, bus, route, setSelected, gps, startGps, stopGps }}>
