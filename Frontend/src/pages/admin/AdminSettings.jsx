@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ShuttleSettingsForm from '../../components/ShuttleSettingsForm'
 import { Link } from 'react-router-dom'
 import Icon from '../../components/Icon'
 import ThemeToggle from '../../components/ThemeToggle'
@@ -60,6 +61,7 @@ export default function AdminSettings({ notices, onNoticesChange }) {
 
   return <div className="ao-settings">
     <h1>Settings</h1>
+    <ShuttleSettingsForm/>
     <section className="ao-card ao-settings-fields">
       <h2>My Account</h2>
       <Shortcut to="/admin/profile">My profile</Shortcut>

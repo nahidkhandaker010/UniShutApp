@@ -13,7 +13,8 @@ import java.util.*;
 @Service
 @Transactional
 public class JourneyService {
-    public static final int HOLD_MINUTES = 5, OFFER_SECONDS = 60, CANCELLATION_MINUTES = 3;
+    @org.springframework.beans.factory.annotation.Autowired private ShuttleSettingsService shuttleSettings;
+    public static final int BOARDING_EXPIRY_MINUTES = 30, HOLD_MINUTES = 5, OFFER_SECONDS = 60, CANCELLATION_MINUTES = 3;
     private final AdminActivityRepository activity;
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
     private final TripRepository trips;
@@ -79,7 +80,7 @@ public class JourneyService {
 
     private void expire(Trip trip) {
         LocalDateTime now=LocalDateTime.now();
-        for(Reservation r:entries(trip)) if(Set.of("HELD","OFFERED").contains(r.getStatus()) && r.getExpiresAt()!=null && !r.getExpiresAt().isAfter(now)) cancel(r);
+        for(Reservation r:entries(trip)) if(Set.of("HELD","OFFERED","CONFIRMED").contains(r.getStatus()) && r.getExpiresAt()!=null && !r.getExpiresAt().isAfter(now)) cancel(r);
         if(Set.of("IN_PROGRESS","COMPLETED","CANCELLED").contains(trip.getStatus())) {
             for(Reservation r:entries(trip)) if(Set.of("HELD","OFFERED","WAITLISTED").contains(r.getStatus())) {
                 notifications.createTripNotification(r.getUser().getId(),"Your unconfirmed place was released because this trip is no longer accepting reservations.");cancel(r);
@@ -141,7 +142,7 @@ public class JourneyService {
         Reservation r=lockedOwn(id,email);
         if("CONFIRMED".equals(r.getStatus()))return serializer.toDTO(r);
         if(!Set.of("HELD","OFFERED").contains(r.getStatus()))throw new BadRequestException("Seat hold expired or no seat is offered. Please reserve again");
-        bookable(r.getTrip());r.setStatus("CONFIRMED");r.setExpiresAt(null);
+        bookable(r.getTrip());r.setStatus("CONFIRMED");r.setExpiresAt(LocalDateTime.now().plusMinutes(shuttleSettings.get().boardingExpiryMinutes));
         notifications.createReservationNotification(r.getUser().getId(),"Seat "+r.getSeatNumber()+" confirmed. Punch your student ID card when boarding.");
         return serializer.toDTO(r);
     }

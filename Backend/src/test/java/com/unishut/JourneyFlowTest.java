@@ -32,6 +32,17 @@ class JourneyFlowTest {
  private ReservationDTO confirmed(User user,int seat){ReservationDTO r=journeys.hold(trip.getId(),seat,user.getEmail());return journeys.confirm(r.getId(),user.getEmail());}
  private void expire(ReservationDTO r){Reservation entity=reservations.findById(r.getId()).orElseThrow();entity.setExpiresAt(LocalDateTime.now().minusSeconds(1));reservations.saveAndFlush(entity);journeys.sweep();}
  private String auth(User u){return "Bearer "+jwt.generateToken(u.getEmail(),u.getRole());}
+ @Test void confirmedBookingExpiresAfterThirtyMinutesAndReleasesSeat(){
+   var r=confirmed(first,1);
+   assertNotNull(r.getExpiresAt());
+   long seconds=Duration.between(LocalDateTime.now(),r.getExpiresAt()).toSeconds();
+   assertTrue(seconds>1790 && seconds<=1800);
+   journeys.confirm(r.getId(),first.getEmail());
+   assertEquals(r.getExpiresAt(),reservations.findById(r.getId()).orElseThrow().getExpiresAt());
+   expire(r);
+   assertEquals("CANCELLED",reservations.findById(r.getId()).orElseThrow().getStatus());
+   assertTrue(journeys.seats(trip.getId(),second.getEmail()).occupiedSeats().isEmpty());
+ }
  @Test void seatHoldBlocksOtherStudentAndExpiryReleasesIt(){var hold=journeys.hold(trip.getId(),2,first.getEmail());assertEquals("HELD",hold.getStatus());assertNotNull(hold.getExpiresAt());assertThrows(RuntimeException.class,()->journeys.hold(trip.getId(),2,second.getEmail()));assertEquals(List.of(2),journeys.seats(trip.getId(),second.getEmail()).occupiedSeats());expire(hold);assertEquals("CANCELLED",reservations.findById(hold.getId()).orElseThrow().getStatus());assertEquals("HELD",journeys.hold(trip.getId(),2,second.getEmail()).getStatus());}
  @Test void fifoPromotesWithSixtySecondClaimAndReleasesUnclaimedOffer(){var a=confirmed(first,1);confirmed(second,2);var wait=journeys.hold(trip.getId(),null,third.getEmail());User fourth=user("STUDENT");var wait2=journeys.hold(trip.getId(),null,fourth.getEmail());assertEquals(1,wait.getQueuePosition());assertEquals(2,wait2.getQueuePosition());journeys.leave(a.getId(),first.getEmail());var offer=journeys.detail(wait.getId(),third.getEmail(),tripService,busService,routeService).reservation();assertEquals("OFFERED",offer.getStatus());assertTrue(Duration.between(LocalDateTime.now(),offer.getExpiresAt()).toSeconds()<=60);expire(offer);var next=journeys.detail(wait2.getId(),fourth.getEmail(),tripService,busService,routeService).reservation();assertEquals("OFFERED",next.getStatus());assertEquals("CONFIRMED",journeys.confirm(next.getId(),fourth.getEmail()).getStatus());}
  @Test void onlyAssignedDriverCanPunchAndStudentCannotSelfBoardOrReadAnotherPass() throws Exception {var r=confirmed(first,1);trip.setStatus("BOARDING");trips.save(trip);assertThrows(AccessDeniedException.class,()->journeys.punch(trip.getId(),first.getUniversityId(),otherDriver.getEmail()));assertThrows(AccessDeniedException.class,()->journeys.detail(r.getId(),second.getEmail(),tripService,busService,routeService));mvc.perform(post("/journeys/id-punch").header("Authorization",auth(first)).contentType("application/json").content("{\"tripId\":"+trip.getId()+",\"studentId\":\"011221063\"}")).andExpect(status().isForbidden());var boarded=journeys.punch(trip.getId(),first.getUniversityId(),driver.getEmail());assertEquals("BOARDED",boarded.getStatus());assertNotNull(boarded.getBoardedAt());assertThrows(RuntimeException.class,()->journeys.punch(trip.getId(),first.getUniversityId(),driver.getEmail()));}

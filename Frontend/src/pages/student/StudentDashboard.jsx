@@ -1,3 +1,4 @@
+import ShuttleRadar from '../../components/ShuttleRadar'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../../components/Icon'
@@ -15,11 +16,6 @@ const bookingLabels = {
   WAITLISTED: ['On the waiting list', 'Your position updates as seats open up.', 'View waiting list'],
   BOARDED: ['You’re on board', 'Your ID punch has been confirmed.', 'View boarding status'],
 }
-const shortcuts = [
-  ['route', 'Route schedules', 'Browse upcoming departures', '/student/trips'],
-  ['location', 'Live tracking', 'Check the latest shuttle location', '/student/live'],
-  ['ticket', 'My passes', 'Open your bookings and boarding passes', '/student/reservations'],
-]
 const time = value => value ? new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—'
 
 export default function StudentDashboard() {
@@ -83,8 +79,8 @@ export default function StudentDashboard() {
         <span className="overview-label">Student dashboard</span>
         <h1>Hey, {user.name?.trim().split(/\s+/)[0] || 'there'}.</h1>
         <p>Find your next campus ride and keep your boarding pass close.</p>
-        <Link className="overview-primary" to="/student/trips">Find a ride <Icon name="arrowRight" size={18}/></Link>
       </div>
+      <Link className="overview-primary" to="/student/trips">Find a ride <Icon name="arrowRight" size={18}/></Link>
 
     </section>
 
@@ -95,33 +91,7 @@ export default function StudentDashboard() {
 
     {!data && !error && <div className="sd-loading" role="status">Loading shuttle and booking details…</div>}
     {data && <div className="overview-grid">
-      <section className="overview-card overview-radar" aria-labelledby="overview-radar-title">
-        <header className="overview-card-header">
-          <span className="overview-icon"><Icon name="location" size={21}/></span>
-          <h2 id="overview-radar-title">Shuttle radar</h2>
-          <span className="overview-status">{error ? 'Last saved' : fresh ? 'GPS active' : 'Auto refresh'}</span>
-        </header>
-        {trip ? <>
-          <div className="overview-trip">
-            <strong>{bus?.number || trip.busNumber || 'Campus shuttle'}</strong>
-            <span>{trip.status === 'IN_PROGRESS' ? 'En route' : trip.status === 'BOARDING' ? 'Boarding' : 'Scheduled'}</span>
-          </div>
-          <div className="overview-route">
-            <strong>{route?.origin || trip.origin || 'Origin'}</strong>
-            <Icon name="arrowRight" size={18}/>
-            <strong>{route?.destination || trip.destination || 'Campus'}</strong>
-          </div>
-          <dl className="overview-metrics">
-            <div><dt>Departure</dt><dd>{time(trip.startTime)}</dd></div>
-            <div><dt>Seats taken</dt><dd>{trip.reserved ?? '—'} / {bus?.capacity ?? '—'}</dd></div>
-            <div><dt>ETA</dt><dd>{fresh && trip.etaMin != null ? `${trip.etaMin} min` : 'Unavailable'}</dd></div>
-          </dl>
-          <p className="overview-gps">{location?.timestamp
-            ? `GPS updated ${time(location.timestamp)}${fresh ? '' : ' · stale'}${fresh && location.speedKmh != null ? ` · ${Math.round(location.speedKmh)} km/h` : ''}`
-            : 'Waiting for GPS data'}</p>
-          <Link className="overview-card-link" to={`/student/live?trip=${trip.id}`}>Open live tracking <Icon name="arrowRight" size={17}/></Link>
-        </> : <div className="overview-empty"><p>No upcoming shuttles are listed.</p><Link className="overview-card-link" to="/student/trips">Browse schedules <Icon name="arrowRight" size={17}/></Link></div>}
-      </section>
+      <ShuttleRadar data={data} updated={updated} error={error}/>
 
       <section className="overview-card overview-boarding" aria-labelledby="overview-boarding-title">
         <header className="overview-card-header">
@@ -132,6 +102,11 @@ export default function StudentDashboard() {
           <strong>{position ? `Position #${position}` : bookingTitle}</strong>
           <p>{position ? `${position - 1} ahead of you` : bookingText}</p>
         </div>
+        {booking && <div className="boarding-journey" aria-label="Reserved journey">
+          <div><span>From</span><strong>{route?.origin || trip?.origin || 'Not available'}</strong></div>
+          <Icon name="arrowRight" size={22}/>
+          <div><span>To</span><strong>{route?.destination || trip?.destination || 'Not available'}</strong></div>
+        </div>}
         {booking && <dl className="overview-boarding-details">
           <div><dt>{booking.seatNumber ? 'Assigned seat' : 'Shuttle'}</dt><dd>{booking.seatNumber || bus?.number || trip?.busNumber || 'Campus shuttle'}</dd></div>
           <div><dt>Departure</dt><dd>{time(trip?.startTime)}</dd></div>
@@ -140,13 +115,5 @@ export default function StudentDashboard() {
       </section>
     </div>}
 
-    <section className="overview-shortcuts">
-      <h2>Quick access</h2>
-      <div>{shortcuts.map(([icon, title, description, to]) => <Link key={to} to={to}>
-        <span className="overview-icon"><Icon name={icon} size={20}/></span>
-        <span><strong>{title}</strong><small>{description}</small></span>
-        <Icon name="arrowRight" size={17}/>
-      </Link>)}</div>
-    </section>
   </div>
 }

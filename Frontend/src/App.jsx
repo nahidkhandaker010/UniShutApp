@@ -8,7 +8,6 @@ import DriverApplicationPage from './pages/auth/DriverApplicationPage'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import PublicLayout from './layouts/PublicLayout'
 import AppLayout from './layouts/AppLayout'
-import LandingPage from './pages/shared/LandingPage'
 import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
 import { GuestOnly, RequireAuth } from './pages/shared/RouteGuards'
@@ -45,7 +44,7 @@ export default function App(){
   return <>
     <Routes>
     <Route element={<PublicLayout/>}>
-      <Route path="/" element={<LandingPage/>}/>
+      <Route path="/" element={<Navigate to="/login" replace/>}/>
       <Route path="/register/admin" element={demoEnabled ? <Navigate to="/login?role=ADMIN" replace/> : <AdminRegistrationAccess/>}/>
       <Route element={<GuestOnly/>}>
         <Route path="/login" element={<LoginPage/>}/>
