@@ -64,7 +64,7 @@
 .dw-pill { padding: 4px 8px; border-radius: 99px; background: var(--dw-tint); color: var(--dw-text); font-size: .72rem; text-transform: capitalize; }
 .dw-pill.boarded { background: #e9f9ef; color: #14442a; }
 .dw-exports { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px; }
-.dw-nav { position: fixed; z-index: 20; bottom: 0; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(4,1fr); background: var(--dw-paper); border-top: 1px solid var(--dw-border); padding-bottom: env(safe-area-inset-bottom); }
+.dw-nav { position: fixed; z-index: 20; bottom: 0; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(3,1fr); background: var(--dw-paper); border-top: 1px solid var(--dw-border); padding-bottom: env(safe-area-inset-bottom); }
 .dw-nav a { min-height: 55px; display: grid; place-content: center; justify-items: center; gap: 3px; font-size: .76rem; color: var(--dw-text); }
 .dw-nav .active { color: var(--dw-red); font-weight: 750; }
 :root[data-theme=dark] .driver-workspace { --dw-paper:#1d1a1b; --dw-soft:#292425; --dw-text:#fff9f6; --dw-muted:#d1c3bf; --dw-border:#423737; --dw-tint:#57302b; --dw-red:#ff8e76; }

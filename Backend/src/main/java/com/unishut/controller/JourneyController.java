@@ -33,5 +33,5 @@ public class JourneyController {
     public com.unishut.dto.TripDTO state(@PathVariable Long id,@Valid @RequestBody State body,Authentication a){return journeys.state(id,body.status(),a.getName(),trips);}
     @PostMapping("/trips/{id}/gps") @PreAuthorize("hasAnyRole('ADMIN','DRIVER')")
     public com.unishut.dto.BusLocationDTO gps(@PathVariable Long id,@Valid @RequestBody GPS body,Authentication a){return journeys.gps(id,body.latitude(),body.longitude(),body.speedKmh(),a.getName());}
-    @PostMapping("/id-punch") @PreAuthorize("hasAnyRole('ADMIN','DRIVER')") public ReservationDTO punch(@Valid @RequestBody Punch body,Authentication a){return journeys.punch(body.tripId(),body.studentId(),a.getName());}
+    @PostMapping("/id-punch") @PreAuthorize("hasRole('ADMIN')") public ReservationDTO punch(@Valid @RequestBody Punch body,Authentication a){return journeys.punch(body.tripId(),body.studentId(),a.getName());}
 }

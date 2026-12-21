@@ -189,7 +189,7 @@ public class JourneyService {
     }
     public ReservationDTO punch(Long tripId,String studentId,String operatorEmail) {
         User operator=actor(operatorEmail);Trip t=lock(tripId);expire(t);
-        if(!"ADMIN".equals(operator.getRole()) && !("DRIVER".equals(operator.getRole())&&t.getBus().getDriver()!=null&&t.getBus().getDriver().getId().equals(operator.getId())))throw new AccessDeniedException("Only the assigned driver or an administrator can confirm ID punches");
+        if(!"ADMIN".equals(operator.getRole()))throw new AccessDeniedException("Only an administrator can confirm ID punches");
         if(!Set.of("BOARDING","IN_PROGRESS").contains(t.getStatus()))throw new BadRequestException("Boarding has not opened");
         User student=users.findByUniversityId(studentId.replaceAll("\\s", "")).orElseThrow(()->new BadRequestException("Student ID not registered"));
         Reservation r=reservations.findByUserAndTrip(student,t).orElseThrow(()->new BadRequestException("No reservation for this student on this trip"));

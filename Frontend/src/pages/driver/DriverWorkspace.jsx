@@ -18,7 +18,6 @@ const GPS_INTERVAL = 10000
 const tabs = [
   ['/driver/trip', 'bus', 'Trip'],
   ['/driver/tracking', 'location', 'GPS'],
-  ['/driver/scan', 'ticket', 'Scan'],
   ['/driver/passengers', 'users', 'Passengers'],
 ]
 
@@ -116,7 +115,6 @@ export default function DriverWorkspace() {
       </div></header>
       <main className="sd-content dw-main">
         {error && <p className="dw-error" role="alert">{error} <button onClick={reload}>Retry</button></p>}
-        {readDemoUser() && <p className="dw-panel" role="status">Driver demo · sample data · read-only</p>}
         <Outlet/>
       </main>
       <nav className="sd-bottom-nav dw-nav" aria-label="Driver navigation">

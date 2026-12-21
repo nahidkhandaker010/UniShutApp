@@ -15,7 +15,6 @@ const steps = [
 ]
 const shortcuts = [
   ['/driver/tracking', 'location', 'GPS Service'],
-  ['/driver/scan', 'ticket', 'ID Punch'],
   ['/driver/passengers', 'users', 'Passengers'],
 ]
 
@@ -53,9 +52,7 @@ export default function DriverDashboard() {
 
   return <section className="dw-screen dw-dashboard">
     <div className="dw-dash-intro">
-      <span className="dw-label dw-accent">Driver workspace</span>
-      <h1>Trip Control</h1>
-      <p className="dw-muted">Hi, {user.name.trim().split(/\s+/)[0]}. Manage your assigned shuttle and boarding from here.</p>
+      <h1>Trip Dashboard</h1>
     </div>
     {trips.length > 1 && <label className="dw-select">Assigned trip
       <select value={trip.id} disabled={updating || pending} onChange={event => { setSelected(event.target.value); setFeedback(null) }}>

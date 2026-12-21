@@ -47,6 +47,6 @@ public class ReservationController {
         return journeys.offerNextSeat(tripId);
     }
 
-    @PostMapping("/board/{qr}") @PreAuthorize("hasAnyRole('ADMIN','DRIVER')")
+    @PostMapping("/board/{qr}") @PreAuthorize("hasRole('ADMIN')")
     public ReservationDTO board(@PathVariable String qr,Authentication a){return journeys.legacyPunch(qr,a.getName());}
 }
