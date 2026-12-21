@@ -57,7 +57,7 @@ export function Filters({ items, value, onChange }) {
     <button type="button" key={id} aria-pressed={value === id} onClick={() => onChange(id)}>{label}</button>)}</div>
 }
 
-export function PagedList({ items, children, empty }) {
+export function PagedList({ items, children, empty, columns }) {
   const [page, setPage] = useState(1)
   const perPage = 6
   const pages = Math.max(1, Math.ceil(items.length / perPage))
@@ -65,7 +65,7 @@ export function PagedList({ items, children, empty }) {
   const start = (current - 1) * perPage
   if (!items.length) return <p className="ao-empty">{empty}</p>
   return <>
-    <div className="ao-list">{items.slice(start, start + perPage).map(children)}</div>
+    {columns ? <div className="ao-sheet-scroll" tabIndex={0} role="region" aria-label="Student reservations table"><table className="ao-sheet"><caption className="ao-sheet-caption">Student reservations</caption><thead><tr>{columns.map(column=><th key={column} scope="col">{column}</th>)}</tr></thead><tbody>{items.slice(start,start+perPage).map(children)}</tbody></table></div> : <div className="ao-list">{items.slice(start, start + perPage).map(children)}</div>}
     <footer className="ao-pages">
       <small>Showing {start + 1}–{Math.min(start + perPage, items.length)} of {items.length}</small>
       {pages > 1 && <div><button disabled={current === 1} onClick={() => setPage(current - 1)} aria-label="Previous page">‹</button><strong>{current} / {pages}</strong><button disabled={current === pages} onClick={() => setPage(current + 1)} aria-label="Next page">›</button></div>}

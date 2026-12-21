@@ -98,20 +98,20 @@ export default function FleetOperations({ kind }) {
     <OperationTitle title={isBus ? 'Bus Management' : 'Route Operations'} status={error ? 'Refresh interrupted' : isBus && data ? 'Live updates: ' + activeBuses + ' of ' + buses.length + ' buses active' : 'Fleet updates'} time={data?.refreshedAt}/>
     <OperationError error={error || (!editor && issue)} retry={error ? reload : null}/>
     {notice && <p className="ao-muted" role="status">{notice}</p>}
-    <div className="ao-actions">
-      {isBus && <button className="ao-secondary" onClick={download} disabled={!visible.length}><Icon name="download" size={16}/> Download</button>}
-      <button className="ao-primary" onClick={() => open()}>+ {isBus ? 'Add Bus' : 'Add New Route'}</button>
-    </div>
     <Metrics items={isBus ? [
       ['Total fleet',buses.length,'bus'],['Active fleet',activeBuses,'check'],
       ['In transit',buses.filter(moving).length,'location'],['Maintenance',buses.filter(bus => bus.status === 'MAINTENANCE').length,'settings'],
     ] : [['Total routes',routes.length,'route'],['Active runs',runs.length,'bus'],['Inactive routes',routes.filter(route => !activeRoute(route)).length,'clock']]}/>
+    <div className="ao-fleet-toolbar">
+      <button className="ao-primary" onClick={() => open()}>+ {isBus ? 'Add Bus' : 'Add New Route'}</button>
     <Search value={query} onChange={setQuery} placeholder={isBus ? 'Search bus ID, plate or driver…' : 'Search route, stop or destination…'}/>
+    </div>
     <Filters items={filters.map(([key,label]) => [key,label + ' (' + fleet.filter(item => group(item,key)).length + ')'])} value={filter} onChange={setFilter}/>
     {!data && !error ? <p role="status">Loading operations…</p> : <PagedList key={query + filter} items={visible} empty={isBus ? 'No matching buses.' : 'No matching routes.'}>
       {item => isBus ? <BusCard key={item.id} bus={item} data={data} moving={moving(item)} edit={() => open(item)}/>
         : <RouteCard key={item.id} route={item} data={data} active={activeRoute(item)} edit={() => open(item)}/>}
     </PagedList>}
+    {isBus && <div className="ao-actions"><button className="ao-secondary" onClick={download} disabled={!visible.length}><Icon name="download" size={16}/> Download</button></div>}
     <Modal open={!!editor} onClose={() => { if (!busy) setEditor(null) }} title={(editor?.id ? 'Edit ' : 'Add ') + (isBus ? 'bus' : 'route')}>
       {editor && <form className="ao-editor ao-bus-grid" onSubmit={save}>
         {isBus ? <>

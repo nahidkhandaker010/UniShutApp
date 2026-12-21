@@ -94,12 +94,19 @@ export default function AdminReservations() {
     </div>
     <Filters value={filter} onChange={setFilter} items={['ALL','BOARDED','CONFIRMED','WAITLISTED','OFFERED','HELD','CANCELLED']
       .map(status => [status, statusText(status) + ' (' + (status === 'ALL' ? rows.length : count(status)) + ')'])}/>
-    {!data && !error ? <p role="status">Loading reservations…</p> : <PagedList key={filter+query+date+tripId} items={matches} empty="No matching reservations.">
-      {row => <BookingCard key={row.id} row={row} trip={tripsById.get(String(row.tripId))}>
-        {['OFFERED', 'HELD'].includes(row.status) && row.expiresAt && <Deadline value={row.expiresAt}/>}
-        {['CONFIRMED','WAITLISTED','HELD','OFFERED'].includes(row.status) && <button className="ao-secondary" disabled={busy || demo}
-          onClick={() => { setCancel(row); setReason(''); setIssue('') }}>Cancel reservation</button>}
-      </BookingCard>}
+    {!data && !error ? <p role="status">Loading reservations…</p> : <PagedList key={filter+query+date+tripId} items={matches} empty="No matching reservations." columns={['Student','Student ID','Route','Bus','Departure','Seat / Queue','Status','Booked / Boarded','Action']}>
+      {row => {
+        const trip=tripsById.get(String(row.tripId))
+        return <tr key={row.id}>
+          <th scope="row">{row.userName || 'Passenger'}<small>Reservation #{row.id}</small></th>
+          <td>{row.studentId || '—'}</td><td>{row.routeName || trip?.routeName || 'Campus trip'}</td>
+          <td>{row.busNumber || trip?.busNumber || '—'}</td><td>{tripTime(trip?.startTime)}</td>
+          <td>{row.seatNumber || (row.queuePosition ? `Standby #${row.queuePosition}` : 'Unassigned')}</td>
+          <td><span className={'ao-tag '+(['BOARDED','CONFIRMED'].includes(row.status)?'':row.status==='CANCELLED'?'neutral':'warm')}>{statusText(row.status)}</span>{['OFFERED','HELD'].includes(row.status)&&row.expiresAt&&<Deadline value={row.expiresAt}/>}</td>
+          <td>{row.boardedAt?'Boarded':'Booked'}<small>{tripTime(row.boardedAt || row.issuedAt)}</small></td>
+          <td>{['CONFIRMED','WAITLISTED','HELD','OFFERED'].includes(row.status)?<button className="ao-secondary" disabled={busy||demo} onClick={()=>{setCancel(row);setReason('');setIssue('')}}>Cancel</button>:<span className="ao-muted">—</span>}</td>
+        </tr>
+      }}
     </PagedList>}
     <Modal open={!!cancel} onClose={() => !busy && setCancel(null)} title="Cancel reservation">
       {cancel && <form className="ao-settings-fields" onSubmit={async event => {

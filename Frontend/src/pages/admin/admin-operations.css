@@ -106,3 +106,25 @@
 .ao-bus-grid>.ao-grid-wide,.ao-bus-grid>.ao-actions,.ao-bus-grid>.ao-error{grid-column:1/-1}
 .ao-bus-grid h3{margin:6px 0 0;padding-top:16px;border-top:1px solid var(--line)}
 @media(max-width:380px){.ao-editor.ao-bus-grid{grid-template-columns:1fr}}
+.ao-fleet-toolbar{display:flex;align-items:center;gap:12px;margin:16px 0}
+.ao-fleet-toolbar>.ao-primary{flex:0 0 32%;white-space:nowrap;min-height:44px;padding-inline:24px}
+.ao-fleet-toolbar>.ao-search{flex:1;min-width:0;margin:0;min-height:44px}
+.ao-fleet-toolbar .ao-search input{outline:none}
+.ao-fleet-toolbar .ao-search:focus-within{outline:2px solid var(--ao-accent,#aa3d00);outline-offset:2px}
+@media(max-width:480px){.ao-fleet-toolbar{gap:8px}.ao-fleet-toolbar>.ao-primary{padding-inline:14px;font-size:12px}}
+.ao-live-map{position:relative;display:grid;place-items:center;min-height:360px;margin:18px 0;border:1px solid var(--ao-line);border-radius:18px;overflow:hidden;background:var(--ao-paper)}
+.ao-live-map-grid{position:absolute;inset:0;opacity:.35;background-image:linear-gradient(#b7c7bd55 1px,transparent 1px),linear-gradient(90deg,#b7c7bd55 1px,transparent 1px);background-size:38px 38px}
+.ao-live-map-message{position:relative;text-align:center;padding:30px;max-width:400px}
+.ao-live-map-message>span{display:inline-grid;place-items:center;width:72px;height:72px;background:#f9eadf;border-radius:20px;color:#aa3d00}
+.ao-live-map-message h2{margin:18px 0 8px}.ao-live-map-message p{font-size:14px;line-height:1.7;color:var(--ao-muted)}
+.ao-sheet-scroll{overflow-x:auto;border:1px solid var(--ao-line);border-radius:14px;background:var(--ao-paper)}
+.ao-sheet{width:100%;border-collapse:collapse;font-size:13px;text-align:left;min-width:980px}
+.ao-sheet-caption{padding:15px 18px;text-align:left;font-size:16px;font-weight:750;border-bottom:1px solid var(--ao-line)}
+.ao-sheet thead{background:var(--ao-soft,#f6f3ef)}
+.ao-sheet th,.ao-sheet td{padding:14px 16px;border-bottom:1px solid var(--ao-line);border-right:1px solid var(--ao-line);vertical-align:middle;line-height:1.5}
+.ao-sheet thead th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+.ao-sheet tbody th{font-weight:700;min-width:160px}
+.ao-sheet small{display:block;color:var(--ao-muted);font-size:11px;font-weight:400;margin-top:4px}
+.ao-sheet tr:last-child>*{border-bottom:0}.ao-sheet tr>*:last-child{border-right:0}
+.ao-sheet tbody tr:hover{background:var(--ao-soft,#faf8f5)}
+.ao-sheet .ao-secondary{font-size:12px;min-height:34px;padding:6px 12px}

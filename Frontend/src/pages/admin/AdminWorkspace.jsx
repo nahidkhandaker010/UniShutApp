@@ -47,7 +47,7 @@ export default function AdminWorkspace() {
     </nav>}
     <main className="ao-main" key={pathname}><>{readDemoUser() && <p className="ao-error" role="status">Admin demo · sample data · read-only</p>}<Outlet context={{ notices, setNotices }}/></></main>
     <nav className="ao-nav" aria-label="Admin navigation">
-      {tabs.map(([to,icon,label]) => <NavLink key={to} to={to} end className={extra && label === 'Settings' ? 'active' : undefined}
+      {tabs.map(([to,icon,label]) => <NavLink key={to} to={to} end className={pathname === '/admin/live' && label === 'Buses' ? 'active' : extra && pathname !== '/admin/live' && label === 'Settings' ? 'active' : undefined}
         onClick={() => setMenu(false)}><Icon name={icon} size={21}/>{label}</NavLink>)}
     </nav>
   </div>
