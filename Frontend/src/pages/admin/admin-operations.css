@@ -128,3 +128,19 @@
 .ao-sheet tr:last-child>*{border-bottom:0}.ao-sheet tr>*:last-child{border-right:0}
 .ao-sheet tbody tr:hover{background:var(--ao-soft,#faf8f5)}
 .ao-sheet .ao-secondary{font-size:12px;min-height:34px;padding:6px 12px}
+.ao-schedule-container{background:var(--ao-paper);border:1px solid var(--ao-line);border-radius:18px;padding:22px;margin:18px 0}
+.ao-schedule-container>.ao-between h2{margin:0}
+.ao-schedule-toolbar{display:flex;align-items:center;gap:16px;margin:18px 0}
+.ao-schedule-toolbar>.ao-search{flex:1;min-width:0;margin:0;min-height:44px}
+.ao-schedule-toolbar>.ao-date{flex:0 0 auto;display:flex;align-items:center;gap:10px;margin:0;white-space:nowrap;font-size:13px}
+.ao-schedule-toolbar input[type=date]{min-height:44px;min-width:0}
+@media(max-width:600px){.ao-schedule-container{padding:14px}.ao-schedule-toolbar{gap:8px}.ao-schedule-toolbar>.ao-date{flex-direction:column;align-items:flex-start;gap:3px;font-size:10px}.ao-schedule-toolbar input[type=date]{width:130px;font-size:12px}.ao-schedule-toolbar .ao-search input{font-size:12px}}
+.ao-tracking-actions{display:flex;align-items:center;gap:12px;white-space:nowrap}
+.ao-fleet-filter{position:relative;flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--ao-line);background:var(--ao-paper);color:var(--ao-accent,#aa3d00);border-radius:12px}
+.ao-fleet-filter select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.ao-fleet-filter:focus-within{outline:2px solid #aa3d00;outline-offset:2px}
+@media(max-width:480px){.ao-fleet-toolbar>.ao-primary{flex-basis:27%;padding-inline:8px}.ao-fleet-toolbar>.ao-search{padding-inline:8px;gap:5px}.ao-fleet-filter{flex-basis:38px;width:38px}}
+.ao-booking-toolbar{display:flex;align-items:center;gap:10px;margin:14px 0;max-width:620px}
+.ao-booking-toolbar>.ao-search{flex:1;min-width:0;margin:0;min-height:40px}
+.ao-booking-toolbar .ao-search input{font-size:12px;padding-block:9px}
+.ao-booking-toolbar>.ao-fleet-filter{height:40px;flex-basis:40px;width:40px}

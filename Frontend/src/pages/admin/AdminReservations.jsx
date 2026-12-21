@@ -4,7 +4,7 @@ import Modal from '../../components/Modal'
 import IdPunchPanel from '../../components/IdPunchPanel'
 import Icon from '../../components/Icon'
 import { journeyRequest } from '../../services/journeyApi'
-import { bookingSearch, downloadCsv, Filters, Metrics, OperationError, OperationTitle, PagedList, Search, statusText, tripTime, useOperations } from './OperationsUI'
+import { bookingSearch, downloadCsv, Metrics, OperationError, OperationTitle, PagedList, Search, statusText, tripTime, useOperations } from './OperationsUI'
 
 export function BookingCard({ row, trip, children }) {
   const initials = row.userName?.trim().split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase()
@@ -78,7 +78,10 @@ export default function AdminReservations() {
       <button className="ao-primary" onClick={() => { setSelected(tripId); setScan(true) }}><Icon name="ticket" size={16}/> Check ID Pass</button>
     </div>
     <Metrics items={[[ 'Total bookings',rows.length,'ticket'],['Confirmed',count('CONFIRMED'),'check'],['Waitlist',count('WAITLISTED'),'users'],['Cancelled',count('CANCELLED'),'close']]}/>
-    <Search value={query} onChange={setQuery} placeholder="Search student, ID or route…"/>
+    <div className="ao-booking-toolbar">
+      <Search value={query} onChange={setQuery} placeholder="Search student, ID or route…"/>
+      <div className="ao-fleet-filter"><Icon name="settings" size={18}/><select aria-label="Filter reservations by status" value={filter} onChange={event=>setFilter(event.target.value)}>{['ALL','BOARDED','CONFIRMED','WAITLISTED','OFFERED','HELD','CANCELLED'].map(status=><option key={status} value={status}>{statusText(status)} ({status==='ALL'?rows.length:count(status)})</option>)}</select></div>
+    </div>
     <div className="ao-card ao-settings-fields">
       <label>Trip date <input className="input" type="date" value={date} onChange={event => { setDate(event.target.value); setTripId('') }}/></label>
       <label>Trip <select className="input" value={tripId} onChange={event => setTripId(event.target.value)}>
@@ -92,8 +95,6 @@ export default function AdminReservations() {
             `Seat offered to ${row.userName || 'passenger #' + row.userId}. Confirm by ${tripTime(row.expiresAt)}.`)}>Offer Next Seat</button>
       </div>}
     </div>
-    <Filters value={filter} onChange={setFilter} items={['ALL','BOARDED','CONFIRMED','WAITLISTED','OFFERED','HELD','CANCELLED']
-      .map(status => [status, statusText(status) + ' (' + (status === 'ALL' ? rows.length : count(status)) + ')'])}/>
     {!data && !error ? <p role="status">Loading reservations…</p> : <PagedList key={filter+query+date+tripId} items={matches} empty="No matching reservations." columns={['Student','Student ID','Route','Bus','Departure','Seat / Queue','Status','Booked / Boarded','Action']}>
       {row => {
         const trip=tripsById.get(String(row.tripId))

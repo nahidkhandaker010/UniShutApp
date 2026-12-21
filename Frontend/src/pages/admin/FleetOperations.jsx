@@ -5,7 +5,7 @@ import Modal from '../../components/Modal'
 import busPhoto from '../../assets/dashboard-background.jpg'
 import { api } from '../../services/unishutApi'
 import { journeyRequest } from '../../services/journeyApi'
-import { downloadCsv, Filters, Metrics, OperationError, OperationTitle, PagedList, Search, statusText, useOperations } from './OperationsUI'
+import { downloadCsv, Metrics, OperationError, OperationTitle, PagedList, Search, statusText, useOperations } from './OperationsUI'
 
 const blankBus = { number: '', plate: '', capacity: 28, status: 'ACTIVE', driverId: null }
 const blankRoute = { name: '', origin: '', destination: '', distanceKm: '', stops: [] }
@@ -105,8 +105,8 @@ export default function FleetOperations({ kind }) {
     <div className="ao-fleet-toolbar">
       <button className="ao-primary" onClick={() => open()}>+ {isBus ? 'Add Bus' : 'Add New Route'}</button>
     <Search value={query} onChange={setQuery} placeholder={isBus ? 'Search bus ID, plate or driver…' : 'Search route, stop or destination…'}/>
+      <div className="ao-fleet-filter"><Icon name="settings" size={18}/><select aria-label="Filter buses by status" value={filter} onChange={event=>setFilter(event.target.value)}>{filters.map(([key,label])=><option key={key} value={key}>{label} ({fleet.filter(item=>group(item,key)).length})</option>)}</select></div>
     </div>
-    <Filters items={filters.map(([key,label]) => [key,label + ' (' + fleet.filter(item => group(item,key)).length + ')'])} value={filter} onChange={setFilter}/>
     {!data && !error ? <p role="status">Loading operations…</p> : <PagedList key={query + filter} items={visible} empty={isBus ? 'No matching buses.' : 'No matching routes.'}>
       {item => isBus ? <BusCard key={item.id} bus={item} data={data} moving={moving(item)} edit={() => open(item)}/>
         : <RouteCard key={item.id} route={item} data={data} active={activeRoute(item)} edit={() => open(item)}/>}
