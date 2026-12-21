@@ -21,7 +21,6 @@ import BoardingPass from './pages/student/BoardingPass'
 import JourneyReservation from './pages/student/JourneyReservation'
 import LiveTracking from './pages/student/LiveTracking'
 import AdminDashboard from './pages/admin/AdminDashboard'
-import ManagementPage from './pages/admin/ManagementPage'
 import AdminReservations from './pages/admin/AdminReservations'
 import AdminLive from './pages/admin/AdminLive'
 import AdminAnalytics from './pages/admin/AdminAnalytics'
@@ -80,7 +79,7 @@ export default function App(){
         <Route path="/admin" element={<AdminDashboard/>}/>
         <Route path="/admin/buses" element={<FleetOperations kind="buses"/>}/>
         <Route path="/admin/routes" element={<Navigate to="/admin/buses" replace/>}/>
-        <Route path="/admin/trips" element={<ManagementPage/>}/>
+        <Route path="/admin/trips" element={<Navigate to="/admin/buses" replace/>}/>
         <Route path="/admin/reservations" element={<AdminReservations/>}/>
         <Route path="/admin/live" element={<AdminLive/>}/>
         <Route path="/admin/analytics" element={<AdminAnalytics/>}/>

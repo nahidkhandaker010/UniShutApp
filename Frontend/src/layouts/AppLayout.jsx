@@ -10,7 +10,7 @@ import '../styles/journeys.css'
 
 const roleLinks = {
   STUDENT:[['/student','home','Dashboard',true],['/student/trips','route','Browse trips'],['/student/reservations','ticket','My reservations'],['/student/live','map','Live tracking'],['/student/notifications','bell','Notifications'],['/student/tools','settings','Student tools'],['/student/seats','bus','Seat reservation'],['/student/history','clock','Trip history'],['/student/seat-map','bus','Bus seat map'],['/student/qr','ticket','QR boarding'],['/student/analytics','chart','Travel analytics'],['/student/profile','user','Profile']],
-  ADMIN:[['/admin/driver-applications','users','Driver applications'],['/admin','home','Dashboard',true],['/admin/buses','bus','Buses'],['/admin/routes','route','Routes'],['/admin/trips','clock','Trips'],['/admin/reservations','ticket','Reservations'],['/admin/live','map','Live operations'],['/admin/analytics','chart','Analytics'],['/admin/profile','user','Profile']],
+  ADMIN:[['/admin/driver-applications','users','Driver applications'],['/admin','home','Dashboard',true],['/admin/buses','bus','Buses'],['/admin/routes','route','Routes'],['/admin/reservations','ticket','Reservations'],['/admin/live','map','Live operations'],['/admin/analytics','chart','Analytics'],['/admin/profile','user','Profile']],
   DRIVER:[['/driver','home','Dashboard',true],['/driver/trip','route','Assigned trip'],['/driver/tracking','location','GPS simulator'],['/driver/history','clock','Trip history'],['/driver/profile','user','Profile']]
 }
 

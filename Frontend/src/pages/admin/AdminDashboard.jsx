@@ -14,7 +14,6 @@ export default function AdminDashboard() {
     <OperationError error={error} retry={reload}/>
     <div className="ao-actions">
       <Link className="ao-secondary" to="/admin/reservations">Passenger List</Link>
-      <Link className="ao-secondary" to="/admin/trips">Trip Schedules</Link>
       <Link className="ao-secondary" to="/admin/live">Live Fleet</Link>
       <Link className="ao-secondary" to="/admin/analytics">Analytics</Link>
     </div>
@@ -41,7 +40,7 @@ export default function AdminDashboard() {
         <Link className="ao-secondary ao-wide" to="/admin/live">View Live Buses</Link>
       </section>
       <section className="ao-section">
-        <div className="ao-between"><h2>Today’s Shifts</h2><Link className="ao-link" to="/admin/trips">View All</Link></div>
+        <div className="ao-between"><h2>Today’s Shifts</h2><Link className="ao-link" to="/admin/buses">View Buses</Link></div>
         {!shifts.length && <p className="ao-empty">No shifts scheduled today.</p>}
         {shifts.slice(0,5).map(trip => <article key={trip.id} className="ao-card ao-between">
           <div><strong>{trip.busNumber} · {tripTime(trip.startTime)}</strong><small>{trip.routeName} · {data.buses.find(bus => bus.id === trip.busId)?.driverName || 'Unassigned'}</small></div>
