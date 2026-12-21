@@ -7,7 +7,7 @@ import useJourneyLoad from '../../hooks/useJourneyLoad'
 import { api } from '../../services/unishutApi'
 import { journeyApi } from '../../services/journeyApi'
 import { CampusBrand } from '../shared/LandingPage'
-import ThemeToggle from '../../components/ThemeToggle'
+import AccessibilitySettings from '../../components/AccessibilitySettings'
 import StudentProfileMenu from '../../components/StudentProfileMenu'
 import './driver-workspace.css'
 
@@ -110,7 +110,7 @@ export default function DriverWorkspace() {
           <StudentProfileMenu user={user} profilePath="/driver/profile" onLogout={() => { stopGps(); logout() }}>
             <Link to="/driver/history">Trip history</Link>
           </StudentProfileMenu>
-          <ThemeToggle compact/>
+          <AccessibilitySettings/>
         </div>
       </div></header>
       <main className="sd-content dw-main">

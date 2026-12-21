@@ -11,7 +11,6 @@ import './fleet-student.css'
 
 const tabs = [
   ['/admin', 'home', 'Dashboard'],
-  ['/admin/routes', 'route', 'Routes'],
   ['/admin/buses', 'bus', 'Buses'],
   ['/admin/reservations', 'ticket', 'Bookings'],
   ['/admin/settings', 'settings', 'Settings'],

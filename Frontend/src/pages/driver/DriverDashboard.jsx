@@ -78,7 +78,8 @@ export default function DriverDashboard() {
           {steps.map(([id, label], index) => <li key={id} data-reached={index <= current} aria-current={index === current ? 'step' : undefined}>{label}</li>)}
         </ol>
       </article>
-      <div className="dw-panel dw-dash-status">
+      <section className="dw-panel dw-trip-summary" aria-label="Trip status and route">
+      <div className="dw-dash-status">
         <div className="dw-line">
           <div><span className="dw-label">Current status</span><h2 className="dw-accent">{step?.[1]}</h2></div>
           <span className={'dw-pill ' + (canBroadcast(trip) ? 'boarded' : '')}>{canBroadcast(trip) ? 'Shift active' : 'Awaiting departure'}</span>
@@ -94,12 +95,13 @@ export default function DriverDashboard() {
         <div><dt>ETA</dt><dd className="dw-accent">{eta != null ? `${eta} min` : '—'}</dd><small>{eta == null ? 'Unavailable' : demo ? 'Sample estimate' : 'Estimated'}</small></div>
         <div><dt>Next stop</dt><dd>{nextStop || '—'}</dd><small>{nextStop ? 'Planned' : 'Not confirmed'}</small></div>
       </dl>
-      {stops.length > 0 && <div className="dw-panel">
+      {stops.length > 0 && <div className="dw-summary-route">
         <div className="dw-line"><h3>Route Progression</h3><small className="dw-muted">{stops.length} planned stops</small></div>
-        <ol className="dw-dash-stops">{stops.map((stop, index) => <li key={index}><span>{stop}</span>
+        <ol className="dw-dash-stops" tabIndex={0} aria-label="Route stops, scroll horizontally to see more">{stops.map((stop, index) => <li key={index}><span>{stop}</span>
           {index === 0 ? <small>Departure</small> : index === stops.length - 1 ? <small>Terminal</small> : null}
         </li>)}</ol>
       </div>}
+      </section>
       <div className="dw-panel dw-dash-corridor">
         <h3><Icon name="route" size={18}/> Corridor GPS</h3>
         <p className="dw-muted">{fresh ? `Last report at ${formatTime(gps.report.timestamp)}` : canBroadcast(trip) ? 'Open GPS Service to start sharing your location.' : 'GPS sharing becomes available once boarding opens.'}</p>

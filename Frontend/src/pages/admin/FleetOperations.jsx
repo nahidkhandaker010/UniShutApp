@@ -44,7 +44,9 @@ export default function FleetOperations({ kind }) {
       catch (err) { setIssue(err.message); return }
     }
     const value = item ?? (isBus ? blankBus : blankRoute)
-    setEditor({ ...value, stops: (value.stops || []).join('\n') })
+    const scheduled = isBus && item ? data.trips.filter(trip => trip.busId === item.id && trip.status === 'SCHEDULED' && new Date(trip.startTime) > new Date()).sort((a,b) => new Date(a.startTime)-new Date(b.startTime))[0] : null
+    const assigned = routes.find(route => route.id === scheduled?.routeId)
+    setEditor({ ...value, routeId: assigned?.id || '', routeName: assigned?.name || '', origin: assigned?.origin || 'Campus', destination: assigned?.destination || '', distanceKm: assigned?.distanceKm || '', startTime: scheduled?.startTime?.slice(0,16) || '', tripId: scheduled?.id, stops: (assigned?.stops || value.stops || []).join('\n') })
   }
 
   async function save(event) {
@@ -56,7 +58,16 @@ export default function FleetOperations({ kind }) {
         ...editor, distanceKm: Number(editor.distanceKm),
         stops: editor.stops.split(/\r?\n/).map(stop => stop.trim()).filter(Boolean),
       }
-      await api.saveEntity(kind, payload)
+      if (isBus) {
+        const bus = await api.saveEntity('buses', { id: editor.id, number: editor.number, plate: editor.plate, capacity: Number(editor.capacity), status: editor.status, driverId: editor.driverId })
+        setEditor(current => ({...current,id:bus.id}))
+        const stops = editor.stops.split(/\r?\n/).map(stop=>stop.trim()).filter(Boolean)
+        const previous = routes.find(route=>route.id===Number(editor.routeId))
+        const same = previous && previous.name===editor.routeName && previous.origin===editor.origin && previous.destination===editor.destination && Number(previous.distanceKm)===Number(editor.distanceKm) && JSON.stringify(previous.stops)===JSON.stringify(stops)
+        const route = same ? previous : await api.saveEntity('routes', {name:editor.routeName,origin:editor.origin,destination:editor.destination,distanceKm:Number(editor.distanceKm),stops})
+        const existing = data.trips.find(trip=>trip.id===editor.tripId)
+        await api.saveEntity('trips', {...existing,id:editor.tripId,busId:bus.id,routeId:route.id,startTime:editor.startTime,status:existing?.status||'SCHEDULED'})
+      } else await api.saveEntity(kind, payload)
       setEditor(null)
       setNotice(isBus ? 'Bus saved.' : 'Route saved.')
       reload()
@@ -102,7 +113,7 @@ export default function FleetOperations({ kind }) {
         : <RouteCard key={item.id} route={item} data={data} active={activeRoute(item)} edit={() => open(item)}/>}
     </PagedList>}
     <Modal open={!!editor} onClose={() => { if (!busy) setEditor(null) }} title={(editor?.id ? 'Edit ' : 'Add ') + (isBus ? 'bus' : 'route')}>
-      {editor && <form className="ao-editor" onSubmit={save}>
+      {editor && <form className="ao-editor ao-bus-grid" onSubmit={save}>
         {isBus ? <>
           {field('number','Bus number')}{field('plate','Plate')}{field('capacity','Capacity',{ type: 'number', min: 1 })}
           <label>Status<select value={editor.status} onChange={event => setEditor({ ...editor, status: event.target.value })}>
@@ -113,6 +124,13 @@ export default function FleetOperations({ kind }) {
             {editor.driverId && !drivers.some(driver => driver.id === editor.driverId) && <option value={editor.driverId}>{editor.driverName || 'Current driver'}</option>}
             {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.name}</option>)}
           </select></label>
+          <h3 className="ao-grid-wide">Route &amp; departure</h3>
+          <label className="ao-grid-wide">Existing route<select value={editor.routeId} onChange={event=>{const route=routes.find(route=>route.id===Number(event.target.value));setEditor({...editor,routeId:event.target.value,routeName:route?.name||'',origin:route?.origin||'Campus',destination:route?.destination||'',distanceKm:route?.distanceKm||'',stops:(route?.stops||[]).join('\n')})}}><option value="">Create a route</option>{routes.map(route=><option key={route.id} value={route.id}>{route.origin} → {route.destination}</option>)}</select></label>
+          {field('routeName','Route name')}{field('startTime','Departure',{type:'datetime-local'})}
+          {field('origin','Source')}{field('destination','Destination')}
+          {field('distanceKm','Distance (km)',{type:'number',min:0.1,step:'0.1'})}
+          <label>Stops in travel order<textarea required rows={3} value={editor.stops} placeholder="One stop per line" onChange={event=>setEditor({...editor,stops:event.target.value})}/></label>
+          <small className="ao-grid-wide">Updates this bus’s next scheduled departure. Route edits are saved separately to protect other buses.</small>
         </> : <>
           {field('name','Route name')}{field('origin','Origin')}{field('destination','Destination')}
           {field('distanceKm','Distance (km)',{ type: 'number', min: 0.1, step: '0.1' })}

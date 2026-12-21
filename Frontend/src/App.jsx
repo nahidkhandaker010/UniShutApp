@@ -79,7 +79,7 @@ export default function App(){
       <Route element={<AdminWorkspace/>}>
         <Route path="/admin" element={<AdminDashboard/>}/>
         <Route path="/admin/buses" element={<FleetOperations kind="buses"/>}/>
-        <Route path="/admin/routes" element={<FleetOperations kind="routes"/>}/>
+        <Route path="/admin/routes" element={<Navigate to="/admin/buses" replace/>}/>
         <Route path="/admin/trips" element={<ManagementPage/>}/>
         <Route path="/admin/reservations" element={<AdminReservations/>}/>
         <Route path="/admin/live" element={<AdminLive/>}/>
