@@ -14,26 +14,24 @@ const steps = [
   ['IN_PROGRESS', 'In Progress', 'Complete & End Trip', 'COMPLETED'],
 ]
 const shortcuts = [
-  ['/driver/tracking', 'location', 'GPS Service'],
   ['/driver/passengers', 'users', 'Passengers'],
 ]
 
 export default function DriverDashboard() {
   const { user } = useAuth()
-  const { data, error, trip, trips, bus, route, setSelected, gps, stopGps, reload } = useDriver()
+  const { data, error, trip, trips, bus, route, setSelected, reload } = useDriver()
   const [pending, setPending] = useState(false)
   const [updating, setUpdating] = useState(false)
   const [feedback, setFeedback] = useState(null)
   const demo = Boolean(readDemoUser())
   const current = steps.findIndex(([status]) => status === trip?.status)
   const step = steps[current]
-  const fresh = gps.active && gps.report?.timestamp && Date.now() - new Date(gps.report.timestamp).getTime() < 120000
   const start = trip?.origin || route?.origin
   const end = trip?.destination || route?.destination
   const stops = route?.stops?.length ? route.stops : [start, end].filter(Boolean)
   const beforeDeparture = trip?.status === 'SCHEDULED' || trip?.status === 'BOARDING'
   const nextStop = beforeDeparture ? stops[1] : null
-  const eta = (fresh || demo) && Number.isFinite(trip?.etaMin) ? trip.etaMin : null
+  const eta = demo && Number.isFinite(trip?.etaMin) ? trip.etaMin : null
   const loadPercent = bus?.capacity > 0 ? Math.round((trip?.reserved ?? 0) / bus.capacity * 100) : null
 
   async function update() {
@@ -42,7 +40,6 @@ export default function DriverDashboard() {
     setFeedback(null)
     try {
       await journeyApi.state(trip.id, step[3])
-      if (step[3] === 'COMPLETED') stopGps()
       setPending(false)
       setFeedback({ text: step[3] === 'COMPLETED' ? 'Trip completed.' : step[2] === 'Start Trip' ? 'Trip started.' : 'Boarding is open.' })
       reload()
@@ -54,6 +51,7 @@ export default function DriverDashboard() {
     <div className="dw-dash-intro">
       <h1>Trip Dashboard</h1>
     </div>
+    {trip && <section className="dw-panel dw-assignment"><span className="dw-label">Your assignment</span><p className="dw-assignment-driver">{user.name}</p><div className="dw-assignment-grid"><div><small>Assigned bus</small><strong>{bus?.number || trip.busNumber}</strong></div><div><small>Departure</small><strong>{formatTime(trip.startTime)}</strong></div><div className="dw-assignment-route"><small>Route</small><strong>{start} → {end}</strong><span>{formatDateTime(trip.startTime)}</span></div></div></section>}
     {trips.length > 1 && <label className="dw-select">Assigned trip
       <select value={trip.id} disabled={updating || pending} onChange={event => { setSelected(event.target.value); setFeedback(null) }}>
         {trips.map(item => <option key={item.id} value={item.id}>{item.busNumber} · {formatDateTime(item.startTime)}</option>)}
@@ -84,11 +82,6 @@ export default function DriverDashboard() {
           <div><span className="dw-label">Current status</span><h2 className="dw-accent">{step?.[1]}</h2></div>
           <span className={'dw-pill ' + (canBroadcast(trip) ? 'boarded' : '')}>{canBroadcast(trip) ? 'Shift active' : 'Awaiting departure'}</span>
         </div>
-        <div className="dw-line dw-muted">
-          <span>{fresh && gps.report.speedKmh != null ? `${Math.round(gps.report.speedKmh)} km/h` : 'Speed unavailable'}</span>
-          <Link to="/driver/tracking"><Icon name="location" size={15}/> {demo ? 'Demo GPS' : fresh ? 'GPS reporting' : gps.active ? 'Waiting for GPS' : 'GPS off'}</Link>
-        </div>
-        {gps.error && <p role="status" className="dw-muted">{gps.error}</p>}
       </div>
       <dl className="dw-metrics dw-dash-metrics">
         <div><dt>Reserved seats</dt><dd>{trip.reserved ?? 0}/{bus?.capacity ?? '—'}</dd><small>{loadPercent != null ? `${loadPercent}% reserved` : `${trip.waitlisted ?? 0} waitlisted`}</small></div>
@@ -102,11 +95,6 @@ export default function DriverDashboard() {
         </li>)}</ol>
       </div>}
       </section>
-      <div className="dw-panel dw-dash-corridor">
-        <h3><Icon name="route" size={18}/> Corridor GPS</h3>
-        <p className="dw-muted">{fresh ? `Last report at ${formatTime(gps.report.timestamp)}` : canBroadcast(trip) ? 'Open GPS Service to start sharing your location.' : 'GPS sharing becomes available once boarding opens.'}</p>
-        <Link className="dw-accent" to="/driver/tracking">Open GPS Service →</Link>
-      </div>
       {step && <div className="dw-trip-action">
         <button type="button" className="dw-action" disabled={demo || updating || Boolean(error)}
           onClick={() => { if (step[3] === 'COMPLETED') { setFeedback(null); setPending(true) } else update() }}>
@@ -119,7 +107,7 @@ export default function DriverDashboard() {
       {shortcuts.map(([to, icon, label]) => <Link key={to} to={to}><Icon name={icon} size={21}/><span>{label}</span></Link>)}
     </nav>
     <Modal open={pending} onClose={() => !updating && setPending(false)} title="Complete this trip?">
-      <p>This ends the trip and stops GPS sharing.</p>
+      <p>This ends the current trip.</p>
       {feedback?.error && <p className="dw-error" role="alert">{feedback.text}</p>}
       <button type="button" className="dw-action" disabled={updating || step?.[3] !== 'COMPLETED'} onClick={update}>{updating ? 'Completing…' : 'Confirm completion'}</button>
     </Modal>

@@ -1,0 +1,54 @@
+/* Shared student-style shell for operational workspaces. */
+.workspace-layout{font-family:Inter,'Segoe UI',Arial,sans-serif;line-height:1.5;min-height:100svh}
+.workspace-layout .sd-header{position:relative;background:var(--j-card);border-bottom:1px solid var(--j-line)}
+.workspace-layout .sd-header>div{width:100%;max-width:1080px;height:78px;padding:0 28px;margin:auto;gap:20px}
+.workspace-layout .sd-header .ao-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.workspace-layout .sd-header .campus-brand{font-size:22px;gap:7px}
+.workspace-layout .sd-header .campus-brand-icon{width:37px;height:37px;border-radius:12px}
+.workspace-layout .sd-header .campus-brand small{font-size:6px;letter-spacing:1.4px;margin:6px 0 0}
+.workspace-layout .sd-header nav{gap:24px;font-size:13px}
+.workspace-layout .sd-header>div>div:last-child{gap:16px}
+.workspace-layout .sd-header nav a.active{color:var(--j-accent);font-weight:700}
+.workspace-layout .ao-main,.workspace-layout .dw-main{width:100%;max-width:1080px;margin:auto;padding:32px 28px 50px;min-width:0}
+.workspace-layout .ao-main h1,.workspace-layout .dw-screen h1{font-family:inherit;font-size:clamp(26px,3vw,34px);font-weight:750;line-height:1.2;letter-spacing:-1px;margin:6px 0 22px}
+.workspace-layout .ao-main h2,.workspace-layout .dw-screen h2{font-family:inherit;font-size:19px;font-weight:700;line-height:1.35;letter-spacing:-.4px}
+.workspace-layout .dw-screen h3{font-family:inherit;font-size:16px;letter-spacing:-.2px}
+.workspace-layout :is(.ao-card,.dw-panel,.dw-dash-hero,.ao-schedule-container){border-radius:18px;padding:20px;margin-bottom:18px}
+.workspace-layout .ao-metrics{gap:14px;margin:18px 0}
+.workspace-layout .ao-metrics>div{padding:18px;border-radius:16px}
+.workspace-layout .ao-list{gap:18px}
+.workspace-layout .dw-dash-tools{gap:14px}
+.workspace-layout :is(.ao-primary,.ao-secondary,.dw-action){min-height:44px;font-size:13px;border-radius:12px;padding:11px 18px}
+.workspace-layout .ao-search{min-height:44px;border-radius:12px}
+.workspace-layout .ao-search svg{flex-shrink:0;width:18px;height:18px}
+.workspace-layout :is(.ao-editor,.ao-settings-fields) :is(input,select){min-height:44px;border-radius:11px}
+.workspace-layout .ao-editor>label{font-size:13px;gap:7px}
+.workspace-layout .ao-nav{display:none}
+.workspace-layout .ao-sheet-scroll{max-width:100%;margin-top:16px}
+.workspace-layout .ao-schedule-container .ao-sheet-caption{font-size:16px}
+.workspace-layout .dw-trip-summary .dw-metrics{margin-inline:-20px}
+.workspace-layout .dw-passengers{margin-bottom:18px}
+.workspace-layout .dw-accessibility-button{min-width:34px;min-height:34px}
+@media(min-width:701px){.workspace-layout .ao-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.workspace-layout .dw-nav{display:none}}
+@media(max-width:700px){
+ .workspace-layout .sd-header>div{height:64px;padding:0 16px;gap:10px}
+ .workspace-layout .sd-header nav{display:none}
+ .workspace-layout .sd-header .campus-brand{font-size:17px}
+ .workspace-layout .sd-header .campus-brand-icon{width:30px;height:30px;border-radius:9px}
+ .workspace-layout .sd-header .campus-brand-icon svg{width:22px;height:22px}
+ .workspace-layout .sd-header .campus-brand small{font-size:5px;letter-spacing:.8px;margin-top:4px}
+ .workspace-layout .sd-header>div>div:last-child{gap:12px}
+ .workspace-layout .ao-main,.workspace-layout .dw-main{padding:22px 16px calc(100px + env(safe-area-inset-bottom));max-width:100%}
+ .workspace-layout .ao-main h1,.workspace-layout .dw-screen h1{font-size:26px;margin-bottom:18px}
+ .workspace-layout :is(.ao-card,.dw-panel,.dw-dash-hero,.ao-schedule-container){padding:16px;border-radius:18px;margin-bottom:14px}
+ .workspace-layout .ao-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .workspace-layout .ao-metrics>div{padding:14px}
+ .workspace-layout .ao-list{gap:14px}
+ .workspace-layout .ao-nav,.workspace-layout .dw-nav{display:flex;position:fixed;bottom:0;left:0;right:0;width:100%;transform:none;z-index:920;justify-content:space-around;background:var(--j-card);border-top:1px solid var(--j-line);backdrop-filter:blur(15px);padding:11px 10px max(11px,env(safe-area-inset-bottom))}
+ .workspace-layout .ao-nav a,.workspace-layout .dw-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:55px;min-height:40px;font-size:10px;font-weight:600;color:var(--j-muted)}
+ .workspace-layout .ao-nav a.active,.workspace-layout .dw-nav a.active{color:var(--sd-orange);background:transparent}
+ .workspace-layout .ao-nav svg,.workspace-layout .dw-nav svg{width:21px;height:21px}
+ .workspace-layout .dw-trip-summary .dw-metrics{margin-inline:-16px}
+ .workspace-layout .ao-schedule-toolbar{align-items:center}
+ .workspace-layout .ao-header .ao-brand>button{padding:3px}
+}

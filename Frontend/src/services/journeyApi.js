@@ -18,7 +18,6 @@ export const journeyApi={
  location:(id,latitude,longitude)=>journeyRequest(`/journeys/${id}/location`,json('POST',{latitude,longitude})),
  passengers:id=>journeyRequest(`/journeys/trips/${id}/passenger-locations`),
  state:(id,status)=>journeyRequest(`/journeys/trips/${id}/state`,json('PATCH',{status})),
- gps:(id,latitude,longitude,speedKmh,signal)=>journeyRequest(`/journeys/trips/${id}/gps`,{...json('POST',{latitude,longitude,speedKmh}),signal}),
 }
 export const journeyTime=value=>value?new Date(value).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}):'—'
 export const reservationPath=r=>`/student/reservations/${r.id}/${r.status==='BOARDED'?'status':r.status==='WAITLISTED'||r.status==='OFFERED'?'waitlist':r.status==='HELD'?'queue':'pass'}`

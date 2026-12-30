@@ -26,7 +26,7 @@ import AdminLive from './pages/admin/AdminLive'
 import AdminAnalytics from './pages/admin/AdminAnalytics'
 import UserManagement from './pages/admin/UserManagement'
 import DriverWorkspace from './pages/driver/DriverWorkspace'
-import DriverGps from './pages/driver/DriverGps'
+import DriverSettings from './pages/driver/DriverSettings'
 import DriverPassengers from './pages/driver/DriverPassengers'
 import DriverDashboard from './pages/driver/DriverDashboard'
 import DriverHistory from './pages/driver/DriverHistory'
@@ -95,8 +95,8 @@ export default function App(){
       <Route element={<DriverWorkspace/>}>
         <Route path="/driver" element={<Navigate to="/driver/trip" replace/>}/>
         <Route path="/driver/trip" element={<DriverDashboard/>}/>
-        <Route path="/driver/tracking" element={<DriverGps/>}/>
         <Route path="/driver/passengers" element={<DriverPassengers/>}/>
+        <Route path="/driver/settings" element={<DriverSettings/>}/>
         <Route path="/driver/history" element={<DriverHistory/>}/>
         <Route path="/driver/notifications" element={<StudentNotifications/>}/>
         <Route path="/driver/profile" element={<ProfilePage/>}/>

@@ -48,6 +48,10 @@ import java.time.LocalDateTime;
         }
 )
 public class Trip {
+    @ManyToOne(fetch = FetchType.LAZY) private User assignedDriver;
+    public User getAssignedDriver(){return assignedDriver!=null?assignedDriver:bus==null?null:bus.getDriver();}
+    public User getRotationDriver(){return assignedDriver;}
+    public void setAssignedDriver(User driver){assignedDriver=driver;}
 
     /**
      * Primary key.

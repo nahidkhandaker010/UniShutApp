@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useOutletContext } from 'react-rout
 import Icon from '../../components/Icon'
 import StudentProfileMenu from '../../components/StudentProfileMenu'
 import ThemeToggle from '../../components/ThemeToggle'
+import { CampusBrand } from '../shared/LandingPage'
 import { useAuth } from '../../context/AuthContext'
 import Settings, { showAdminNotices } from './AdminSettings'
 import './admin-operations.css'
@@ -30,15 +31,17 @@ export default function AdminWorkspace() {
   const [notices, setNotices] = useState(showAdminNotices)
   const { pathname } = useLocation()
   const extra = !tabs.some(([to]) => to === pathname)
-  return <div className={pathname === "/admin/buses" ? "ao-shell sd-shell journey-shell fleet-student" : "ao-shell sd-shell"}>
+  return <div className="ao-shell sd-shell journey-shell fleet-student workspace-layout">
     <header className="ao-header sd-header"><div>
       <div className="ao-brand">
         <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Admin menu"><Icon name={menu ? 'close' : 'menu'}/></button>
-        <Link to="/admin" onClick={() => setMenu(false)}>uniShut <small>ADMIN</small></Link>
+        <CampusBrand to="/admin"/>
       </div>
+      <nav className="workspace-desktop-nav" aria-label="Admin desktop navigation">{tabs.map(([to,icon,label])=><NavLink key={to} to={to} end>{label}</NavLink>)}</nav>
       <div>
         {notices && <Link to="/admin/notifications" onClick={() => setMenu(false)} aria-label="Notifications"><Icon name="bell" size={20}/></Link>}
         <StudentProfileMenu user={user} profilePath="/admin/profile" onLogout={logout}/>
+        <ThemeToggle compact/>
       </div>
     </div></header>
     {menu && <nav className="ao-menu" aria-label="Admin menu">

@@ -17,7 +17,6 @@ public class JourneyController {
     public record Toggle(boolean enabled){}
     public record Coordinate(@NotNull Double latitude,@NotNull Double longitude){}
     public record State(@NotBlank String status){}
-    public record GPS(@NotNull Double latitude,@NotNull Double longitude,Double speedKmh){}
     public record Punch(@NotNull @Positive Long tripId,@NotBlank @Pattern(regexp="[0-9]{9}") String studentId){}
     @GetMapping("/seats/{tripId}") public JourneyService.SeatSnapshot seats(@PathVariable Long tripId,Authentication a){return journeys.seats(tripId,a.getName());}
     @PostMapping("/hold") public ReservationDTO hold(@Valid @RequestBody Hold body,Authentication a){return journeys.hold(body.tripId(),body.seat(),a.getName());}
@@ -31,7 +30,5 @@ public class JourneyController {
     public java.util.List<JourneyService.PassengerPosition> passengers(@PathVariable Long id,Authentication a){return journeys.passengerPositions(id,a.getName());}
     @PatchMapping("/trips/{id}/state") @PreAuthorize("hasAnyRole('ADMIN','DRIVER')")
     public com.unishut.dto.TripDTO state(@PathVariable Long id,@Valid @RequestBody State body,Authentication a){return journeys.state(id,body.status(),a.getName(),trips);}
-    @PostMapping("/trips/{id}/gps") @PreAuthorize("hasAnyRole('ADMIN','DRIVER')")
-    public com.unishut.dto.BusLocationDTO gps(@PathVariable Long id,@Valid @RequestBody GPS body,Authentication a){return journeys.gps(id,body.latitude(),body.longitude(),body.speedKmh(),a.getName());}
     @PostMapping("/id-punch") @PreAuthorize("hasRole('ADMIN')") public ReservationDTO punch(@Valid @RequestBody Punch body,Authentication a){return journeys.punch(body.tripId(),body.studentId(),a.getName());}
 }

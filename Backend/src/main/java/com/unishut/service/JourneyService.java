@@ -98,7 +98,7 @@ public class JourneyService {
     public void sweep() { for(Long id:trips.findAll().stream().map(Trip::getId).sorted().toList()){Trip trip=lock(id);expire(trip);} }
     public boolean canRead(Long id,String email) {
         User u=actor(email);Reservation r=reservations.findById(id).orElseThrow(()->new ResourceNotFoundException("Reservation not found"));
-        return "ADMIN".equals(u.getRole()) || r.getUser().getId().equals(u.getId()) || ("DRIVER".equals(u.getRole()) && r.getTrip().getBus().getDriver()!=null && r.getTrip().getBus().getDriver().getId().equals(u.getId()));
+        return "ADMIN".equals(u.getRole()) || r.getUser().getId().equals(u.getId()) || ("DRIVER".equals(u.getRole()) && r.getTrip().getAssignedDriver()!=null && r.getTrip().getAssignedDriver().getId().equals(u.getId()));
     }
     public ReservationDTO staffCancel(Long id,String email) {
         return staffCancel(id,email,null);
@@ -168,7 +168,7 @@ public class JourneyService {
     public void passengerLocation(Long id,double lat,double lng,String email) {Reservation r=lockedOwn(id,email);if(!r.isShareLocation()||!"BOARDED".equals(r.getStatus())||!Set.of("BOARDING","IN_PROGRESS").contains(r.getTrip().getStatus()))throw new AccessDeniedException("Location sharing is disabled");if(!Double.isFinite(lat)||!Double.isFinite(lng)||lat < -90||lat >90||lng < -180||lng>180)throw new BadRequestException("Invalid coordinates");r.updatePassengerLocation(lat,lng);}
     private void operator(Trip t,String email) {
         User user=actor(email);
-        if(!"ADMIN".equals(user.getRole()) && !("DRIVER".equals(user.getRole()) && t.getBus()!=null && t.getBus().getDriver()!=null && t.getBus().getDriver().getId().equals(user.getId()))) throw new AccessDeniedException("Only the assigned driver or admin can operate this trip");
+        if(!"ADMIN".equals(user.getRole()) && !("DRIVER".equals(user.getRole()) && t.getBus()!=null && t.getAssignedDriver()!=null && t.getAssignedDriver().getId().equals(user.getId()))) throw new AccessDeniedException("Only the assigned driver or admin can operate this trip");
     }
     public record PassengerPosition(Long reservationId,Double latitude,Double longitude,LocalDateTime timestamp) {}
     public List<PassengerPosition> passengerPositions(Long tripId,String email) {
@@ -179,13 +179,6 @@ public class JourneyService {
     public TripDTO state(Long id,String status,String email,TripService tripService) {
         Trip trip=lock(id);operator(trip,email);
         TripDTO dto=tripService.updateTripStatus(id,status);expire(trip);return dto;
-    }
-    public BusLocationDTO gps(Long id,double latitude,double longitude,Double speed,String email) {
-        Trip trip=lock(id);operator(trip,email);
-        if(!Set.of("BOARDING","IN_PROGRESS").contains(trip.getStatus())) throw new BadRequestException("Open boarding before reporting GPS");
-        BusLocationDTO location=new BusLocationDTO();location.setBusId(trip.getBus().getId());location.setTripId(id);
-        location.setLatitude(latitude);location.setLongitude(longitude);location.setTimestamp(LocalDateTime.now());
-        location.setSpeedKmh(speed);location.setSource("DRIVER_GPS");return locations.processLocation(location);
     }
     public ReservationDTO punch(Long tripId,String studentId,String operatorEmail) {
         User operator=actor(operatorEmail);Trip t=lock(tripId);expire(t);

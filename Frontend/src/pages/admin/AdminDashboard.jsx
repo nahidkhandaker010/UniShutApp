@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DriverRotationPanel from '../../components/DriverRotationPanel'
 import { Link } from 'react-router-dom'
 import { bookingSearch, Metrics, OperationError, OperationTitle, PagedList, Search, tripTime, useOperations } from './OperationsUI'
 import { BookingCard } from './AdminReservations'
@@ -29,6 +30,7 @@ export default function AdminDashboard() {
         ['Bookings', data.reservations.filter(row => row.status !== 'CANCELLED').length, 'ticket'],
         ['Onboard', data.reservations.filter(row => row.status === 'BOARDED' && data.running.some(trip => trip.id === row.tripId)).length, 'users'],
       ]}/>
+      <DriverRotationPanel trips={data.trips} reload={reload}/>
       <section className="ao-section">
         <div className="ao-schedule-container">
         <div className="ao-between"><h2>Bus Trip Schedules</h2><Link className="ao-link" to="/admin/buses">Manage buses</Link></div>
@@ -41,7 +43,7 @@ export default function AdminDashboard() {
           {trip=>{
             const bus=data.buses.find(bus=>bus.id===trip.busId)
             const route=data.routes.find(route=>route.id===trip.routeId)
-            return <tr key={trip.id}><th scope="row">{bus?.number||trip.busNumber||'Unassigned'}<small>{bus?.plate||'—'}</small></th><td>{bus?.driverName||'Unassigned'}</td><td>{route?.origin||trip.origin||'—'}</td><td>{route?.destination||trip.destination||'—'}</td><td>{trip.startTime?new Date(trip.startTime).toLocaleDateString(): '—'}</td><td>{tripTime(trip.startTime)}</td><td>{trip.reserved??0}/{bus?.capacity??'—'}<small>{bus?.capacity!=null?`${Math.max(0,bus.capacity-(trip.reserved??0))} available`:'Capacity unavailable'}</small></td><td><span className="ao-tag neutral">{trip.status.replaceAll('_',' ')}</span></td><td><Link className="ao-link" to={'/admin/live?trip='+trip.id}>Live Track</Link></td></tr>
+            return <tr key={trip.id}><th scope="row">{bus?.number||trip.busNumber||'Unassigned'}<small>{bus?.plate||'—'}</small></th><td>{trip.assignedDriverName||bus?.driverName||'Unassigned'}</td><td>{route?.origin||trip.origin||'—'}</td><td>{route?.destination||trip.destination||'—'}</td><td>{trip.startTime?new Date(trip.startTime).toLocaleDateString(): '—'}</td><td>{tripTime(trip.startTime)}</td><td>{trip.reserved??0}/{bus?.capacity??'—'}<small>{bus?.capacity!=null?`${Math.max(0,bus.capacity-(trip.reserved??0))} available`:'Capacity unavailable'}</small></td><td><span className="ao-tag neutral">{trip.status.replaceAll('_',' ')}</span></td><td><Link className="ao-link" to={'/admin/live?trip='+trip.id}>Live Track</Link></td></tr>
           }}
         </PagedList>
         </div>

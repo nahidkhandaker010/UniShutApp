@@ -50,13 +50,10 @@ class JourneyFlowTest {
  @Test void sameSeatConcurrentRequestsHaveOnlyOneWinner() throws Exception {var pool=Executors.newFixedThreadPool(2);var start=new CountDownLatch(1);try{var a=pool.submit(()->{start.await();try{journeys.hold(trip.getId(),1,first.getEmail());return true;}catch(RuntimeException e){return false;}});var b=pool.submit(()->{start.await();try{journeys.hold(trip.getId(),1,second.getEmail());return true;}catch(RuntimeException e){return false;}});start.countDown();assertNotEquals(a.get(15,TimeUnit.SECONDS),b.get(15,TimeUnit.SECONDS));assertEquals(1,journeys.seats(trip.getId(),third.getEmail()).occupiedSeats().size());}finally{pool.shutdownNow();}}
  @Test void boardingAlertIsSentOnceWhenBoardingOpens(){var r=confirmed(first,1);journeys.alerts(r.getId(),true,first.getEmail());int before=notifications.getUserNotifications(first.getId()).size();trip.setStatus("BOARDING");trips.save(trip);journeys.sweep();assertEquals(before+1,notifications.getUserNotifications(first.getId()).size());journeys.sweep();assertEquals(before+1,notifications.getUserNotifications(first.getId()).size());}
  @Test void httpSeatAndHoldResponsesUsePrivateOwnerAndAuthoritativeSeat() throws Exception {mvc.perform(post("/journeys/hold").header("Authorization",auth(first)).contentType("application/json").content("{\"tripId\":"+trip.getId()+",\"seat\":2}")).andExpect(status().isOk()).andExpect(jsonPath("serialNumber").value(2)).andExpect(jsonPath("status").value("HELD"));mvc.perform(get("/journeys/seats/"+trip.getId()).header("Authorization",auth(second))).andExpect(status().isOk()).andExpect(jsonPath("occupiedSeats[0]").value(2)).andExpect(jsonPath("mine").isEmpty());mvc.perform(get("/reservations/user/"+first.getId()).header("Authorization",auth(second))).andExpect(status().isForbidden());}
- @Test void assignedDriverStateAndGpsFeedUpdateTracking() throws Exception {
+ @Test void assignedDriverStateUpdatesTrip() throws Exception {
     assertThrows(AccessDeniedException.class,()->journeys.state(trip.getId(),"BOARDING",otherDriver.getEmail(),tripService));
     assertEquals("BOARDING",journeys.state(trip.getId(),"BOARDING",driver.getEmail(),tripService).getStatus());
-    var location=journeys.gps(trip.getId(),23.81,90.42,25.0,driver.getEmail());
-    assertEquals(23.81,location.getLatitude());
     var r=confirmed(first,1);
-    assertNotNull(journeys.detail(r.getId(),first.getEmail(),tripService,busService,routeService).location());
     mvc.perform(post("/journeys/id-punch").header("Authorization",auth(admin)).contentType("application/json")
       .content("{\"tripId\":"+trip.getId()+",\"studentId\":\""+first.getUniversityId()+"\"}"))
       .andExpect(status().isOk()).andExpect(jsonPath("status").value("BOARDED"));

@@ -1,3 +1,4 @@
+import { readDemoUser } from './staffDemo'
 import { journeyApi, journeyRequest } from './journeyApi';
 import { storeAuth, clearAuth } from './authStorage';
 import { api as request } from "./api";
@@ -37,7 +38,9 @@ export const unishutApi = {
       throw new Error("Failed to load trips");
     }
 
-    return response.json();
+    const trips = await response.json();
+    const assignments = readDemoUser() ? [] : await journeyRequest('/driver-rotation/assignments');
+    return trips.map(trip => { const assignment = assignments.find(row => row.tripId === trip.id); return { ...trip, assignedDriverId: assignment?.driverId, assignedDriverName: assignment?.driverName }; });
   },
 
   async getTrip(id) {

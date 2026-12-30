@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import Icon from '../../components/Icon'
+import Modal from '../../components/Modal'
 import useJourneyLoad from '../../hooks/useJourneyLoad'
 import { journeyRequest, journeyTime } from '../../services/journeyApi'
 import { useDriver } from './DriverWorkspace'
+import { useAuth } from '../../context/AuthContext'
+import { readExtension } from './DriverSettings'
+import { Link } from 'react-router-dom'
 
 function csvCell(value) {
   const text = String(value ?? '')
@@ -10,6 +14,9 @@ function csvCell(value) {
 }
 
 export default function DriverPassengers() {
+  const {user}=useAuth()
+  const extension=readExtension(user.id)
+  const [gracePassenger,setGracePassenger]=useState(null)
   const { trip, bus } = useDriver()
   const [filter, setFilter] = useState('All')
   const [query, setQuery] = useState('')
@@ -49,12 +56,15 @@ export default function DriverPassengers() {
       {visible.length ? <ul className="dw-passengers">{visible.map(row => <li key={row.id}>
         <span className="dw-seat">{row.serialNumber ?? '—'}</span>
         <div><strong>{row.userName || 'Passenger'}</strong><small>{row.seatNumber || (row.queuePosition ? `Queue #${row.queuePosition}` : 'Seat pending')}</small></div>
-        <span className={`dw-pill ${row.status === 'BOARDED' ? 'boarded' : ''}`}>{row.status.toLowerCase()}</span>
+        <div className="dw-passenger-right"><span className={`dw-pill ${row.status === 'BOARDED' ? 'boarded' : ''}`}>{row.status.toLowerCase()}</span>
+        {row.status==='CONFIRMED'&&<button className="dw-grace-button" type="button" onClick={()=>setGracePassenger(row)}><Icon name="clock" size={14}/> Grace Time +{extension} min</button>}</div>
       </li>)}</ul> : <p className="dw-center dw-muted">{data ? 'No passengers match this filter.' : !error && 'Loading passengers…'}</p>}
+      <div className="dw-panel dw-hardware-note"><strong>Late passenger flexibility</strong><p>Boarding extensions will become available after RFID integration. No extra time is applied yet.</p><Link className="dw-accent" to="/driver/settings">Set extension duration →</Link></div>
       <div className="dw-exports">
         <button disabled={!visible.length} onClick={exportList}><Icon name="download" size={18}/> Export CSV</button>
         <button disabled={!visible.length} onClick={() => window.print()}>Print or save PDF</button>
       </div>
     </>}
+    <Modal open={!!gracePassenger} onClose={()=>setGracePassenger(null)} title="Grace time"><p><strong>{gracePassenger?.userName || 'Passenger'}</strong> · {extension} extra minutes</p><p>RFID integration is pending. This preview does not extend the reservation deadline.</p><button type="button" className="dw-action" onClick={()=>setGracePassenger(null)}>Got it</button></Modal>
   </section>
 }
